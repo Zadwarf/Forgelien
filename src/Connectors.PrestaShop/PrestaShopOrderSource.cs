@@ -85,11 +85,24 @@ public sealed class PrestaShopOrderSource(PrestaShopClient client, PrestaShopCon
                 PrestaShopXml.Dec(row, "unit_price_tax_excl"), OrderLineKind.Product));
         }
 
-        // Remises (codes promo) et emballage cadeau sont portés par la commande, pas par les lignes.
-        var discount = PrestaShopXml.Dec(o, "total_discounts_tax_excl");
-        if (discount > 0) lines.Add(new OrderLine(null, "Remise", 1, -discount, OrderLineKind.Fee));
+        // Emballage cadeau : porté par la commande, ligne de frais.
         var wrapping = PrestaShopXml.Dec(o, "total_wrapping_tax_excl");
         if (wrapping > 0) lines.Add(new OrderLine(null, "Emballage cadeau", 1, wrapping, OrderLineKind.Fee));
+
+        // Remises (règles panier, codes promo, port offert) : PrestaShop ne donne qu'un total HT pour la commande.
+        // Une seule ligne de remise à un seul taux fausserait la TVA d'une commande à plusieurs taux : la remise est
+        // répartie au prorata du HT de chaque ligne et du port, chaque part suivant le taux de sa ligne.
+        var shippingExcl = PrestaShopXml.Dec(o, "total_shipping_tax_excl");
+        var shippingDiscount = 0m;
+        var discount = PrestaShopXml.Dec(o, "total_discounts_tax_excl");
+        if (discount > 0)
+        {
+            var bases = lines.Select(l => l.GrossExclTax).Append(shippingExcl).ToList();
+            var shares = DiscountAllocation.Allocate(bases, discount);
+            for (var i = 0; i < lines.Count; i++)
+                lines[i] = lines[i] with { DiscountExclTax = shares[i] };
+            shippingDiscount = shares[^1];
+        }
 
         var currencyId = long.TryParse(PrestaShopXml.Text(o, "id_currency"), out var cur) ? cur : 0;
 
@@ -103,7 +116,7 @@ public sealed class PrestaShopOrderSource(PrestaShopClient client, PrestaShopCon
             Billing: billing,
             Shipping: shipping,
             Lines: lines,
-            ShippingExclTax: PrestaShopXml.Dec(o, "total_shipping_tax_excl"),
+            ShippingExclTax: shippingExcl,
             TotalInclTax: PrestaShopXml.Dec(o, "total_paid_tax_incl"),
             PaymentMethod: PrestaShopXml.Text(o, "payment"),
             CustomerNote: null,
@@ -112,7 +125,8 @@ public sealed class PrestaShopOrderSource(PrestaShopClient client, PrestaShopCon
             PaymentMethodId: PrestaShopXml.Text(o, "module"),
             IsPaid: !int.TryParse(PrestaShopXml.Text(o, "current_state"), out var state) || !config.UnpaidImportStateIds.Contains(state),
             TransactionReference: PrestaShopXml.Text(o, "reference"),
-            AmountPaid: PrestaShopXml.Dec(o, "total_paid_real") is > 0 and var real ? real : null);
+            AmountPaid: PrestaShopXml.Dec(o, "total_paid_real") is > 0 and var real ? real : null,
+            ShippingDiscountExclTax: shippingDiscount);
     }
 
     private async Task<XElement> GetCustomerAsync(long id, CancellationToken ct)

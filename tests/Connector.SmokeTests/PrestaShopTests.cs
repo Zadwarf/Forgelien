@@ -135,9 +135,45 @@ static class PrestaShopTests
               && o.Billing.CountryIso2 == "FR" && o.Billing.City == "Paris" && o.Billing.Email == "jean@x.fr"
               && o.ShippingExclTax == 5m && o.TotalInclTax == 30m && o.PaymentMethod == "Virement",
               "prestashop commandes : numéro = id, client, adresses, devise ISO, port HT, total TTC");
-        check(o.Lines.Count == 2 && o.Lines[0].Sku == "A1" && o.Lines[0].Quantity == 2 && o.Lines[0].UnitPriceExclTax == 10m
-              && o.Lines[1].Kind == OrderLineKind.Fee && o.Lines[1].UnitPriceExclTax == -2m,
-              "prestashop commandes : lignes HT, remise de la commande en ligne négative");
+        // Remise de 2 € HT sur 20 € d'articles + 5 € de port : répartie au prorata (1,60 sur la ligne, 0,40 sur le port),
+        // plus de ligne de remise à un seul taux de TVA.
+        check(o.Lines.Count == 1 && o.Lines[0].Sku == "A1" && o.Lines[0].Quantity == 2 && o.Lines[0].UnitPriceExclTax == 10m
+              && o.Lines[0].DiscountExclTax == 1.60m && o.ShippingDiscountExclTax == 0.40m && o.Lines.All(l => l.Kind == OrderLineKind.Product),
+              "prestashop commandes : lignes HT au prix d'origine, remise de la commande répartie sur les lignes et le port");
+
+        // Répartition de la remise : chaque part suit le taux de TVA de sa ligne.
+        var multi = DiscountAllocation.Allocate(new[] { 80m, 20m }, 10m);
+        check(multi[0] == 8m && multi[1] == 2m, "remise : 10 € sur 80 € (20 %) + 20 € (5,5 %) = 8 € + 2 €, au prorata");
+        var thirds = DiscountAllocation.Allocate(new[] { 10m, 10m, 10m }, 1m);
+        check(thirds.Sum() == 1m && thirds.All(s => s is 0.33m or 0.34m), "remise : arrondis au centime, somme exacte");
+        var uneven = DiscountAllocation.Allocate(new[] { 33.33m, 0m, 66.67m, 12.5m }, 7.77m);
+        check(uneven.Sum() == 7.77m && uneven[1] == 0m && uneven[2] > uneven[0], "remise : base nulle exclue, reste d'arrondi sur la plus grosse ligne");
+        check(DiscountAllocation.Allocate(new[] { 10m }, 0m).All(s => s == 0m), "remise : aucune remise = rien à répartir");
+        var tooBig = false;
+        try { DiscountAllocation.Allocate(new[] { 10m, 5m }, 20m); } catch (RejectedException) { tooBig = true; }
+        check(tooBig, "remise : supérieure au montant de la commande = commande refusée avec motif");
+
+        // Commande à deux taux, port offert par une règle panier : la remise couvre aussi le port.
+        fake.Reset();
+        fake.OrderXmlOverride = """
+            <order>
+              <id>56</id><id_customer>5</id_customer><id_address_invoice>7</id_address_invoice><id_address_delivery>7</id_address_delivery>
+              <id_currency>1</id_currency><current_state>2</current_state><date_add>2026-11-21 10:00:00</date_add><payment>Carte</payment>
+              <total_paid_tax_incl>105.10</total_paid_tax_incl><total_shipping_tax_excl>6.00</total_shipping_tax_excl>
+              <total_discounts_tax_excl>16.00</total_discounts_tax_excl><total_wrapping_tax_excl>0.00</total_wrapping_tax_excl>
+              <associations><order_rows>
+                <order_row><id>1</id><product_id>9</product_id><product_name>Bague</product_name><product_reference>BAG</product_reference><product_quantity>1</product_quantity><unit_price_tax_excl>80.000000</unit_price_tax_excl></order_row>
+                <order_row><id>2</id><product_id>10</product_id><product_name>Livre</product_name><product_reference>LIV</product_reference><product_quantity>2</product_quantity><unit_price_tax_excl>10.000000</unit_price_tax_excl></order_row>
+              </order_rows></associations>
+            </order>
+            """;
+        var o2 = (await source.GetPendingOrdersAsync(10, ct))[0];
+        check(o2.Lines.Count == 2 && o2.Lines.Sum(l => l.DiscountExclTax) + o2.ShippingDiscountExclTax == 16m
+              // 16 × 80/106 = 12,08 ; 16 × 20/106 = 3,02 ; 16 × 6/106 = 0,91 ; somme 16,01 : le centime en trop est repris sur la bague.
+              && o2.Lines[0].DiscountExclTax == 12.07m && o2.Lines[1].DiscountExclTax == 3.02m && o2.ShippingDiscountExclTax == 0.91m
+              && o2.Lines[0].NetExclTax == 67.93m && o2.Lines[1].NetExclTax == 16.98m,
+              "prestashop commandes : deux taux de TVA, remise répartie au prorata (articles et port), somme exacte");
+        fake.OrderXmlOverride = null;
 
         // pagination : une page pleine appelle la suivante
         fake.Reset();
@@ -209,6 +245,8 @@ sealed class FakePresta : HttpMessageHandler
     public string? ExistingEmail { get; set; }
     public bool Duplicate { get; set; }
     public int OrderCount { get; set; } = 1;
+    /// <summary>XML de commande à renvoyer à la place de la commande type (scénarios particuliers).</summary>
+    public string? OrderXmlOverride { get; set; }
     public string OrderState { get; set; } = "2";
     public int GetFailures { get; set; }
     public (HttpStatusCode Code, string Body)? FailPost { get; set; }
@@ -314,7 +352,7 @@ sealed class FakePresta : HttpMessageHandler
         var m = System.Text.RegularExpressions.Regex.Match(query, @"limit=(\d+),(\d+)");
         if (m.Success) offset = int.Parse(m.Groups[1].Value);
         var take = Math.Min(50, Math.Max(0, OrderCount - offset));
-        var items = Enumerable.Range(offset, take).Select(i => Order(55 + i));
+        var items = Enumerable.Range(offset, take).Select(i => OrderXmlOverride ?? Order(55 + i));
         return "<prestashop><orders>" + string.Concat(items) + "</orders></prestashop>";
     }
 

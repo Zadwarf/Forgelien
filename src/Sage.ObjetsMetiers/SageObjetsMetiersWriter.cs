@@ -110,11 +110,11 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             foreach (var line in order.Lines)
             {
                 var reference = line.Kind == OrderLineKind.Fee ? orders.FeeArticleRef : line.Sku!;
-                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax);
+                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax, line.DiscountExclTax);
             }
 
             if (order.ShippingExclTax != 0)
-                AddLine(cial, document, orders.ShippingArticleRef, 1m, order.ShippingExclTax);
+                AddLine(cial, document, orders.ShippingArticleRef, 1m, order.ShippingExclTax, order.ShippingDiscountExclTax);
 
             // Règlement (acompte) : le document et ses lignes sont déjà écrits. Un échec ici ne les annule pas :
             // il est renvoyé comme avertissement, le flux le consigne et la commande reste importée.
@@ -186,7 +186,7 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
         }
     }
 
-    private static void AddLine(BSCIALApplication100c cial, IBODocumentVente3 document, string articleRef, decimal quantity, decimal unitPriceExclTax)
+    private static void AddLine(BSCIALApplication100c cial, IBODocumentVente3 document, string articleRef, decimal quantity, decimal unitPriceExclTax, decimal discountExclTax = 0m)
     {
         IBOArticle3? article = null;
         IBODocumentVenteLigne3? line = null;
@@ -206,12 +206,43 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             line = (IBODocumentVenteLigne3)document.FactoryDocumentLigne.Create();
             line.SetDefaultArticle(article, (double)quantity);
             line.DL_PrixUnitaire = (double)unitPriceExclTax;
+            if (discountExclTax == 0)
+            {
+                line.Write();
+                return;
+            }
+
+            // Remise répartie (PrestaShop) : écrite en remise de ligne, en montant, pour garder le prix d'origine visible.
+            // Le taux de TVA reste celui de l'article de la ligne : c'est ce qui rend la remise juste par taux.
+            var expected = Math.Round(quantity * unitPriceExclTax - discountExclTax, 2, MidpointRounding.AwayFromZero);
+            SetLineDiscount(line, RemiseType.RemiseTypeMontant, (double)discountExclTax);
             line.Write();
+
+            // Le sens exact de la remise « montant » (par ligne ou par unité) dépend de la version de Sage : on contrôle
+            // le montant HT obtenu. S'il ne correspond pas, la remise est retirée et le prix unitaire passé en net :
+            // le libellé de remise disparaît, mais le montant et la TVA de la ligne restent justes.
+            line.Read();
+            if (Math.Abs((decimal)line.DL_MontantHT - expected) > 0.005m)
+            {
+                SetLineDiscount(line, RemiseType.RemiseTypeMontant, 0d);
+                line.DL_PrixUnitaire = (double)Math.Round(expected / quantity, 4, MidpointRounding.AwayFromZero);
+                line.Write();
+            }
         }
         finally
         {
             Release(line, article);
         }
+    }
+
+    private static void SetLineDiscount(IBODocumentVenteLigne3 line, RemiseType type, double value)
+    {
+        var remise = line.Remise;
+        var element = remise.get_Remise(1);
+        element.REM_Type = type;
+        element.REM_Valeur = value;
+        remise.set_Remise(1, element);
+        line.Remise = remise;
     }
 
     // ---- Clients -----------------------------------------------------------------------------
