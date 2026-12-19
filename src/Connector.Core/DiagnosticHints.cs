@@ -14,6 +14,11 @@ public static class DiagnosticHints
     // Ordre important : la première règle qui correspond l'emporte (les plus précises d'abord).
     private static readonly Rule[] Rules =
     {
+        // ---- Configuration (tous contrôles)
+        new("CONFIG-ENV", "", "Variable d'environnement introuvable",
+            "Un réglage renvoie à une variable d'environnement (env:NOM) qui n'existe pas pour le compte qui exécute le connecteur.",
+            "Créez la variable pour ce compte (variables d'environnement système de préférence), ou saisissez la valeur directement dans « Mise en service »."),
+
         // ---- Sage : Objets métiers
         new("OM-3706", "Sage : Objets métiers", "3706",
             "Les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur ADO « fournisseur introuvable »).",
@@ -33,6 +38,17 @@ public static class DiagnosticHints
         new("OM-AUTRE", "Sage : Objets métiers", null,
             "L'ouverture de la société par les Objets métiers (écriture des commandes) a échoué.",
             "Vérifiez que Sage 100c s'ouvre sur ce poste avec le même compte Windows, les chemins .mae/.gcm et l'utilisateur Sage. Le plus sûr est d'installer le connecteur sur le serveur Sage."),
+
+        // ---- Sage : création des éléments manquants
+        new("OM-LICENCE", "Sage : création", "licence",
+            "La licence Sage de cette société n'autorise pas l'écriture par les Objets métiers.",
+            "Créez l'élément directement dans Sage, ou faites activer une licence Sage qui autorise les Objets métiers en écriture (licence de développement NFR pour un éditeur)."),
+        new("OM-LICENCE", "Sage : création", "droit",
+            "L'utilisateur Sage n'a pas le droit de créer cet élément.",
+            "Donnez à l'utilisateur Sage le droit de création sur les clients et les articles (Fichier > Autorisations d'accès), ou créez l'élément dans Sage."),
+        new("OM-CREATION", "Sage : création", null,
+            "Sage a refusé la création de l'élément.",
+            "Lisez le message de Sage : une famille d'articles, un compte collectif ou une zone obligatoire peut manquer. Vous pouvez aussi créer l'élément directement dans Sage."),
 
         // ---- Sage : lecture SQL
         new("SQL-BASE", "Sage : lecture SQL", "non valide",

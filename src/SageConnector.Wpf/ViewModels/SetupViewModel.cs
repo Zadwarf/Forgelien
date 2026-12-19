@@ -1,3 +1,4 @@
+using Connector.Core;
 using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.IO;
@@ -47,6 +48,7 @@ public sealed class SetupViewModel : ObservableObject
         BrowseGcmCommand = new RelayCommand(_ => Browse(isMae: false), HasCompany);
         SaveCommand = new RelayCommand(_ => Save(), HasCompany);
         TestCommand = new RelayCommand(_ => TestAsync(), HasCompany);
+        CreateMissingCommand = new RelayCommand(_ => CreateMissingAsync(), HasCompany);
         RefreshTaskCommand = new RelayCommand(_ => RefreshTaskAsync());
         EnableTaskCommand = new RelayCommand(_ => ChangeTaskAsync(() => _task.EnableAsync(CancellationToken.None), "Synchronisation automatique activée."));
         DisableTaskCommand = new RelayCommand(_ => ChangeTaskAsync(() => _task.DisableAsync(CancellationToken.None), "Synchronisation automatique désactivée."));
@@ -63,6 +65,7 @@ public sealed class SetupViewModel : ObservableObject
     public RelayCommand BrowseGcmCommand { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand TestCommand { get; }
+    public RelayCommand CreateMissingCommand { get; }
     public RelayCommand RefreshTaskCommand { get; }
     public RelayCommand EnableTaskCommand { get; }
     public RelayCommand DisableTaskCommand { get; }
@@ -186,7 +189,7 @@ public sealed class SetupViewModel : ObservableObject
 
     private void RefreshCommands()
     {
-        foreach (var c in new[] { RemoveCompanyCommand, BrowseMaeCommand, BrowseGcmCommand, SaveCommand, TestCommand }) c.Refresh();
+        foreach (var c in new[] { RemoveCompanyCommand, BrowseMaeCommand, BrowseGcmCommand, SaveCommand, TestCommand, CreateMissingCommand }) c.Refresh();
     }
 
     // ---- 1. Licence --------------------------------------------------------------------------------
@@ -361,6 +364,38 @@ public sealed class SetupViewModel : ObservableObject
     private async Task TestAsync()
     {
         if (!Save()) return;
+        await _main.Diagnostic.RunAsync();
+    }
+
+    /// <summary>
+    /// Crée dans Sage, par les Objets métiers, le client générique et les articles de port et de frais configurés s'ils
+    /// manquent (rien n'est modifié s'ils existent), après confirmation, puis relance le test.
+    /// </summary>
+    private async Task CreateMissingAsync()
+    {
+        var company = _main.SelectedCompany;
+        if (company is null || !Save()) return;
+        var items = new List<string>();
+        if (WebCustomer.Trim() != "") items.Add($"le client {WebCustomer.Trim()} (« Clients internet »)");
+        if (ShippingArticle.Trim() != "") items.Add($"l'article {ShippingArticle.Trim()} (« Frais de port », non suivi en stock)");
+        var fee = _main.Editor?.GetValue(company, ConfigEditor.Orders, "FeeArticleRef") ?? "";
+        if (fee.Trim() != "") items.Add($"l'article {fee.Trim()} (« Frais additionnels », non suivi en stock)");
+        if (items.Count == 0) { Message = "Renseignez d'abord le client générique ou l'article des frais de port."; return; }
+
+        var answer = System.Windows.MessageBox.Show(
+            "Créer dans la société Sage, s'ils n'existent pas encore :\n - " + string.Join("\n - ", items) +
+            "\n\nLes éléments déjà présents ne sont pas modifiés. Les articles prennent la première famille sans suivi de stock : vérifiez ensuite leur taux de TVA dans Sage.",
+            "Forgelien", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (answer != System.Windows.MessageBoxResult.Yes) return;
+
+        Message = "Création dans Sage en cours...";
+        try
+        {
+            var results = await _main.Host.CreatePrerequisitesAsync(company, CancellationToken.None);
+            Message = string.Join("\n", results.Select(r => (r.Status == DiagnosticStatus.Ok ? "✔ " : "✖ ") + r.Check.Replace("Sage : ", "") + " : " + r.Detail
+                + (DiagnosticHints.For(r) is { } h ? "\n    À faire [" + h.Code + "] : " + h.Fix : "")));
+        }
+        catch (Exception ex) { Message = "Création impossible : " + ex.Message; return; }
         await _main.Diagnostic.RunAsync();
     }
 

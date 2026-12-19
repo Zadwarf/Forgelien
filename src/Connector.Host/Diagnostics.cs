@@ -158,6 +158,23 @@ internal static class Diagnostics
         return results;
     }
 
+    /// <summary>--create-prerequisites : crée les éléments indispensables manquants par l'API d'écriture du référentiel.</summary>
+    public static async Task<List<DiagnosticResult>> CreatePrerequisitesAsync(CompanyConfig company, CancellationToken ct)
+    {
+        try
+        {
+            var context = new AdapterContext(company.Name, company.Referential.Settings, company.Articles, company.Customers, company.Orders, DryRun: false);
+            using var referential = PluginRegistry.Referential(company.Referential.Type).Create(context);
+            if (referential.Prerequisites is not { } writer)
+                return new() { new DiagnosticResult("Sage : éléments manquants", DiagnosticStatus.Warning, "le référentiel ne propose pas la création automatique (flux commandes désactivé ?)") };
+            return (await writer.CreateMissingAsync(ct)).ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new() { new DiagnosticResult("Sage : création des éléments manquants", DiagnosticStatus.Error, Errors.Describe(ex)) };
+        }
+    }
+
     public static void Print(string company, IReadOnlyList<DiagnosticResult> results)
     {
         foreach (var r in results)

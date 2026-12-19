@@ -20,3 +20,12 @@ public interface ISetupCheck
 {
     Task<IReadOnlyList<DiagnosticResult>> CheckSetupAsync(CancellationToken ct);
 }
+
+/// <summary>
+/// Port optionnel d'un référentiel : crée les éléments indispensables qui manquent (client générique des commandes web,
+/// articles de port et de frais), par l'API officielle d'écriture du référentiel. Un élément déjà présent n'est pas modifié.
+/// </summary>
+public interface IPrerequisiteWriter
+{
+    Task<IReadOnlyList<DiagnosticResult>> CreateMissingAsync(CancellationToken ct);
+}

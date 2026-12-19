@@ -173,6 +173,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Enregistrer" Command="{Binding SaveCommand}"/>
                                 <Button Content="Enregistrer et tester" Command="{Binding TestCommand}" FontWeight="SemiBold"/>
+                                <Button Content="Créer les éléments manquants" Command="{Binding CreateMissingCommand}" ToolTip="Crée dans Sage, par les Objets métiers, le client générique et les articles de port et de frais s'ils n'existent pas"/>
                             </StackPanel>
                             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                             <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"

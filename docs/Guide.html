@@ -115,6 +115,7 @@
 <h3 id="ms-commandes">4. Commandes web dans Sage</h3>
 <ul>
   <li><b>Article des frais de port</b> : un article Sage non suivi en stock (par exemple <code>PORT</code>) qui reçoit les frais de livraison.</li>
+  <li><b>Créer les éléments manquants</b> : crée dans Sage, par les Objets métiers, le client générique et les articles de port et de frais s'ils n'existent pas (après confirmation ; rien n'est modifié s'ils existent). Vérifiez ensuite le taux de TVA de l'article de port.</li>
   <li><b>Souche des pièces web</b> (facultatif) : intitulé d'une souche de vente Sage pour numéroter les pièces web à part.</li>
   <li>Le numéro de commande web (préfixe + numéro, par exemple <code>WC1042</code>) est écrit dans <code>DO_NoWeb</code> ; la référence de la pièce reste modifiable dans Sage sans risque de doublon.</li>
 </ul>
@@ -176,6 +177,11 @@
 <h2 id="catalogue">Catalogue des erreurs</h2>
 <p>Codes affichés par le diagnostic. Le lien depuis l'application ouvre directement la bonne fiche.</p>
 
+<h3>Configuration</h3>
+<div class="err-card" id="err-CONFIG-ENV"><span class="code">CONFIG-ENV</span><span class="chk">« Variable d'environnement introuvable »</span>
+  <p><b>Cause :</b> un réglage renvoie à une variable d'environnement (<code>env:NOM</code>) absente pour le compte qui exécute le connecteur.</p>
+  <p><b>À faire :</b> créez la variable pour ce compte (de préférence en variable système), ou saisissez la valeur directement dans « Mise en service ».</p></div>
+
 <h3>Sage : Objets métiers (écriture des commandes)</h3>
 <div class="err-card" id="err-OM-3706"><span class="code">OM-3706</span><span class="chk">Sage : Objets métiers – « Erreur inconnue [3706] »</span>
   <p><b>Cause :</b> les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur « fournisseur introuvable »).</p>
@@ -195,6 +201,14 @@
 <div class="err-card" id="err-OM-AUTRE"><span class="code">OM-AUTRE</span><span class="chk">Sage : Objets métiers – autre erreur</span>
   <p><b>Cause :</b> l'ouverture de la société par les Objets métiers a échoué.</p>
   <p><b>À faire :</b> vérifiez que Sage 100c s'ouvre sur ce poste avec le même compte Windows, les chemins .mae/.gcm et l'utilisateur Sage. Le plus sûr est d'installer le connecteur sur le serveur Sage.</p></div>
+
+<h3>Sage : création des éléments manquants</h3>
+<div class="err-card" id="err-OM-LICENCE"><span class="code">OM-LICENCE</span><span class="chk">licence ou droits insuffisants</span>
+  <p><b>Cause :</b> la licence Sage n'autorise pas l'écriture par les Objets métiers, ou l'utilisateur Sage n'a pas le droit de créer l'élément.</p>
+  <p><b>À faire :</b> créez l'élément directement dans Sage, ou faites activer une licence qui autorise les Objets métiers en écriture et donnez les droits de création à l'utilisateur.</p></div>
+<div class="err-card" id="err-OM-CREATION"><span class="code">OM-CREATION</span><span class="chk">création refusée</span>
+  <p><b>Cause :</b> Sage a refusé la création (famille d'articles, compte collectif ou zone obligatoire manquante).</p>
+  <p><b>À faire :</b> lisez le message de Sage, corrigez le paramétrage ou créez l'élément directement dans Sage.</p></div>
 
 <h3>Sage : lecture SQL</h3>
 <div class="err-card" id="err-SQL-BASE"><span class="code">SQL-BASE</span><span class="chk">« Nom d'objet 'F_ARTICLE' non valide », « Invalid object name »</span>

@@ -21,6 +21,8 @@ const string Usage = """
       --diagnostic Vérifie Sage (SQL et Objets métiers), la boutique et les liaisons, sans rien écrire, puis s'arrête.
       --json      Avec --diagnostic : résultat en JSON sur la sortie standard (utilisé par l'interface d'administration).
       --license-info  Affiche l'état de la licence et s'arrête.
+      --create-prerequisites  Crée dans Sage, par les Objets métiers, le client générique et les articles de port et de
+                      frais configurés s'ils manquent (rien n'est modifié s'ils existent). Avec --json comme --diagnostic.
     """;
 
 var allFlows = new[] { CustomerSyncFlow.FlowName, ProductSyncFlow.FlowName, OrderImportFlow.FlowName, SettlementFlow.FlowName, InvoiceFlow.FlowName };
@@ -28,7 +30,7 @@ var allFlows = new[] { CustomerSyncFlow.FlowName, ProductSyncFlow.FlowName, Orde
 string configPath = Path.Combine(AppContext.BaseDirectory, "Config.json");
 string? onlyCompany = null;
 var flows = new HashSet<string>(allFlows, StringComparer.OrdinalIgnoreCase);
-bool dryRun = false, force = false, licenseInfo = false, paymentsReport = false, diagnostic = false, json = false;
+bool dryRun = false, force = false, licenseInfo = false, paymentsReport = false, diagnostic = false, json = false, createPrerequisites = false;
 
 try
 {
@@ -46,6 +48,7 @@ try
             case "--license-info": licenseInfo = true; break;
             case "--payments": paymentsReport = true; break;
             case "--diagnostic": diagnostic = true; break;
+            case "--create-prerequisites": createPrerequisites = true; break;
             case "--json": json = true; break;
             case "--flow":
                 var requested = Value(args, ref i).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -132,6 +135,15 @@ foreach (var company in companies)
     {
         Console.Error.WriteLine($"{company.Name} : licence : {decision.Message}. Société ignorée.");
         exitCode = 3;
+        continue;
+    }
+
+    if (createPrerequisites)
+    {
+        var results = await Diagnostics.CreatePrerequisitesAsync(company, cts.Token);
+        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(results, Diagnostics.JsonOptions));
+        else Diagnostics.Print(company.Name, results);
+        if (results.Any(r => r.Status == Connector.Core.DiagnosticStatus.Error)) exitCode = 1;
         continue;
     }
 

@@ -59,6 +59,13 @@ public sealed class HostProcess(string exePath, string configPath)
         return new[] { new DiagnosticResult("Exécution du diagnostic", DiagnosticStatus.Error, detail) };
     }
 
+    /// <summary>Crée dans Sage les éléments indispensables manquants (--create-prerequisites) ; résultats au format du diagnostic.</summary>
+    public async Task<IReadOnlyList<DiagnosticResult>> CreatePrerequisitesAsync(string company, CancellationToken ct)
+    {
+        var run = await RunAsync(new[] { "--config", configPath, "--company", company, "--create-prerequisites", "--json" }, null, ct);
+        return ParseDiagnostic(run);
+    }
+
     /// <summary>État de la licence (--license-info) : lisible même si la configuration n'est pas encore complète.</summary>
     public Task<HostRunResult> LicenseInfoAsync(CancellationToken ct) =>
         RunAsync(new[] { "--config", configPath, "--license-info" }, null, ct);

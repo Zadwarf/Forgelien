@@ -59,6 +59,9 @@ public sealed class ReferentialAdapter : AdapterBase
     /// <summary>Contrôle des données nécessaires (présentes ou absentes) dans le référentiel, si le plugin le propose.</summary>
     public ISetupCheck? SetupCheck { get; init; }
 
+    /// <summary>Création des éléments indispensables manquants (bouton « Créer les éléments manquants »), si le plugin le propose.</summary>
+    public IPrerequisiteWriter? Prerequisites { get; init; }
+
     public ReferentialAdapter Owning(params IDisposable[] disposables)
     {
         foreach (var d in disposables) Own(d);

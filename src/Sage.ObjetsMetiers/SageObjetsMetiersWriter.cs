@@ -18,7 +18,7 @@ namespace Sage.ObjetsMetiers;
 ///
 /// Tous les appels passent par un thread STA unique. La connexion est ouverte au premier appel et conservée.
 /// </summary>
-public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig orders) : IOrderSink, IConnectionProbe, IDisposable
+public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig orders) : IOrderSink, IConnectionProbe, IPrerequisiteWriter, IDisposable
 {
     private readonly StaThread _sta = new();
     private BSCPTAApplication100c? _compta;
@@ -34,6 +34,69 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             EnsureOpen();
             return $"connexion Objets métiers ouverte ({sage.GcmPath}, utilisateur {sage.User})";
         }, ct);
+
+    // ---- Éléments indispensables (bouton « Créer les éléments manquants ») --------------------
+
+    public Task<IReadOnlyList<DiagnosticResult>> CreateMissingAsync(CancellationToken ct) =>
+        _sta.RunAsync<IReadOnlyList<DiagnosticResult>>(() =>
+        {
+            var cial = EnsureOpen();
+            var results = new List<DiagnosticResult>();
+            void Try(string check, Func<string> action)
+            {
+                try { results.Add(new DiagnosticResult(check, DiagnosticStatus.Ok, action())); }
+                catch (Exception ex) when (ex is COMException or RejectedException or InvalidOperationException)
+                {
+                    results.Add(new DiagnosticResult(check, DiagnosticStatus.Error, ex.Message));
+                }
+            }
+
+            var web = orders.WebCustomerNumber.Trim();
+            if (web != "")
+                Try($"Sage : création du client {web}", () => CreateWebCustomer(cial, web));
+            if (orders.ShippingArticleRef.Trim() != "")
+                Try($"Sage : création de l'article {orders.ShippingArticleRef.Trim()}", () => CreateServiceArticle(cial, orders.ShippingArticleRef.Trim(), "Frais de port"));
+            if (orders.FeeArticleRef.Trim() != "")
+                Try($"Sage : création de l'article {orders.FeeArticleRef.Trim()}", () => CreateServiceArticle(cial, orders.FeeArticleRef.Trim(), "Frais additionnels"));
+            if (results.Count == 0)
+                results.Add(new DiagnosticResult("Sage : éléments manquants", DiagnosticStatus.Warning, "aucun client générique ni article de port à créer dans la configuration"));
+            return results;
+        }, ct);
+
+    private string CreateWebCustomer(BSCIALApplication100c cial, string number)
+    {
+        if (cial.CptaApplication.FactoryClient.ExistNumero(number)) return $"le client {number} existe déjà : rien à faire";
+        var address = new Address(null, null, "Clients internet", null, null, null, null, orders.DefaultCountryIso2, null, null);
+        var customer = new Customer(number, "", null, null, "Clients internet", null, address, null);
+        var client = CreateClient(cial, customer);
+        Release(client);
+        return $"client {number} « Clients internet » créé (compte collectif {orders.CompteCollectif})";
+    }
+
+    /// <summary>Article de service (non suivi en stock) dans la première famille de détail sans suivi de stock ; son taux de TVA vient de la famille.</summary>
+    private static string CreateServiceArticle(BSCIALApplication100c cial, string reference, string designation)
+    {
+        if (cial.FactoryArticle.ExistReference(reference)) return $"l'article {reference} existe déjà : rien à faire";
+
+        IBOFamille3? family = null, fallback = null;
+        foreach (IBOFamille3 f in cial.FactoryFamille.List)
+        {
+            if (f.FA_Type != FamilleType.FamilleTypeDetail) continue;
+            fallback ??= f;
+            if (f.FA_SuiviStock == SuiviStockType.SuiviStockTypeAucun) { family = f; break; }
+        }
+        family ??= fallback ?? throw new RejectedException("aucune famille d'articles de détail dans Sage : créez une famille (par exemple SERVICES, sans suivi de stock).");
+
+        var article = (IBOArticle3)cial.FactoryArticle.Create();
+        article.AR_Ref = reference;
+        article.Famille = family;
+        article.SetDefault();
+        article.AR_Design = designation;
+        article.AR_SuiviStock = SuiviStockType.SuiviStockTypeAucun;
+        article.Write();
+        Release(article);
+        return $"article {reference} « {designation} » créé, non suivi en stock, famille {family.FA_CodeFamille?.Trim()} (vérifiez le taux de TVA de la famille)";
+    }
 
     // ---- Connexion ---------------------------------------------------------------------------
 
