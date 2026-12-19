@@ -60,14 +60,22 @@ public sealed class SageSetupCheck(
         if (!orders.Enabled) return results;
 
         // ---- Client des commandes web
+        var webMissing = false;
         if (orders.ClientMode == "Unique" || orders.GuestsOnWebCustomer)
         {
             var customer = await cn.QueryFirstOrDefaultAsync<CustomerRow>(new CommandDefinition(
                 "SELECT TOP 1 CT_Num, CT_Intitule, CAST(CT_Sommeil AS int) AS CT_Sommeil FROM F_COMPTET WHERE CT_Type = 0 AND CT_Num = @num",
                 new { num = orders.WebCustomerNumber.Trim() }, cancellationToken: ct));
             if (customer is null)
+            {
+                webMissing = true;
+                var existing = (await cn.QueryAsync<string>(new CommandDefinition(
+                    "SELECT TOP 5 CT_Num FROM F_COMPTET WHERE CT_Type = 0 AND CT_Sommeil = 0 AND CT_Num LIKE '%WEB%' ORDER BY CT_Num", cancellationToken: ct)))
+                    .Select(n => n.Trim()).ToList();
                 Add("client des commandes web", DiagnosticStatus.Error,
-                    $"le client « {orders.WebCustomerNumber} » n'existe pas. Créez-le dans Sage (fiche client) ou changez Orders.WebCustomerNumber.");
+                    $"le client « {orders.WebCustomerNumber} » n'existe pas : créez-le (« Créer les éléments manquants ») ou indiquez un client existant dans « Mise en service »."
+                    + (existing.Count > 0 ? $" Clients web déjà présents dans Sage : {string.Join(", ", existing)}." : ""));
+            }
             else if (customer.CT_Sommeil != 0)
                 Add("client des commandes web", DiagnosticStatus.Error, $"le client « {customer.CT_Num} » est mis en sommeil : réactivez-le dans Sage.");
             else
@@ -76,12 +84,17 @@ public sealed class SageSetupCheck(
         if (orders.ClientMode == "ParAcheteur" && !orders.CreateCustomerIfMissing)
             Add("clients particuliers", DiagnosticStatus.Ok, "un client Sage par compte boutique, retrouvé par son e-mail ; un inconnu est mis en attente de contrôle");
 
-        if ((orders.ClientMode == "ParAcheteur" && orders.CreateCustomerIfMissing) || (orders.B2B.Enabled && orders.B2B.CreateCustomerIfMissing))
+        // Le compte collectif sert aussi à créer le client des commandes web manquant.
+        if (webMissing || (orders.ClientMode == "ParAcheteur" && orders.CreateCustomerIfMissing) || (orders.B2B.Enabled && orders.B2B.CreateCustomerIfMissing))
         {
             var account = await cn.QueryFirstOrDefaultAsync<string>(new CommandDefinition(
                 "SELECT TOP 1 CG_Num FROM F_COMPTEG WHERE CG_Num = @num", new { num = orders.CompteCollectif.Trim() }, cancellationToken: ct));
+            var collectifs = account is not null ? new List<string>() : (await cn.QueryAsync<string>(new CommandDefinition(
+                "SELECT TOP 5 CG_Num FROM F_COMPTEG WHERE CG_Num LIKE '411%' AND CG_Type = 0 ORDER BY CG_Num", cancellationToken: ct)))
+                .Select(n => n.Trim()).ToList();
             Add("compte collectif des nouveaux clients", account is null ? DiagnosticStatus.Error : DiagnosticStatus.Ok, account is null
-                ? $"le compte général « {orders.CompteCollectif} » n'existe pas (réglage Orders.CompteCollectif)."
+                ? $"le compte général « {orders.CompteCollectif} » n'existe pas : indiquez le compte collectif clients dans « Mise en service »."
+                  + (collectifs.Count > 0 ? $" Comptes 411 de Sage : {string.Join(", ", collectifs)}." : "")
                 : $"compte {account.Trim()} trouvé ; nouveaux particuliers {orders.CustomerNumberPrefix}…, professionnels {orders.B2B.CustomerNumberPrefix}…");
         }
 

@@ -32,7 +32,7 @@ public sealed class SetupViewModel : ObservableObject
     private string _maePath = "", _gcmPath = "", _sageUser = "", _sagePassword = "";
     private string _shopType = "", _shopUrl = "", _shopKey = "", _shopSecret = "";
     private string _webCustomer = "", _shippingArticle = "";
-    private string _clientMode = "", _b2bDetection = "", _souche = "";
+    private string _clientMode = "", _b2bDetection = "", _souche = "", _compteCollectif = "";
     private bool _guestsOnWeb, _createConsumers, _b2bEnabled, _createBusinesses;
     private bool _sqlIsReference;
 
@@ -109,6 +109,7 @@ public sealed class SetupViewModel : ObservableObject
     public string B2BDetection { get => _b2bDetection; set => Set(ref _b2bDetection, value); }
     public bool CreateBusinesses { get => _createBusinesses; set => Set(ref _createBusinesses, value); }
     public string Souche { get => _souche; set => Set(ref _souche, value); }
+    public string CompteCollectif { get => _compteCollectif; set => Set(ref _compteCollectif, value); }
 
     private static readonly string[] DetectionValues = { "Siret", "SiretOuTva", "SiretTvaOuSociete" };
 
@@ -188,6 +189,7 @@ public sealed class SetupViewModel : ObservableObject
         B2BDetection = B2BDetections[detection < 0 ? 0 : detection];
         CreateBusinesses = O("B2B.CreateCustomerIfMissing") == "true";
         Souche = O("Souche");
+        CompteCollectif = O("CompteCollectif");
         RefreshCommands();
     }
 
@@ -341,6 +343,7 @@ public sealed class SetupViewModel : ObservableObject
         O("B2B.Detection", DetectionValues[Math.Max(0, Array.IndexOf(B2BDetections, B2BDetection))]);
         O("B2B.CreateCustomerIfMissing", CreateBusinesses ? "true" : "false");
         O("Souche", Souche.Trim());
+        if (CompteCollectif.Trim() != "") O("CompteCollectif", CompteCollectif.Trim());
 
         if (!Write(editor)) return false;
         _main.Reload();
