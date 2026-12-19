@@ -42,54 +42,12 @@ public sealed record Product(
 
 public enum OrderLineKind { Product, Fee }
 
-/// <param name="DiscountExclTax">
-/// Remise HT portée par la ligne (montant total de la ligne, pas par unité), à déduire de Quantity × UnitPriceExclTax.
-/// Sert quand la boutique ne donne qu'une remise globale (PrestaShop) : elle est répartie sur les lignes pour que
-/// chaque part prenne le taux de TVA de sa ligne. Zéro quand le prix unitaire est déjà net (WooCommerce, Shopify).
-/// </param>
 public sealed record OrderLine(
     string? Sku,
     string Name,
     decimal Quantity,
     decimal UnitPriceExclTax,
-    OrderLineKind Kind = OrderLineKind.Product,
-    decimal DiscountExclTax = 0m)
-{
-    public decimal GrossExclTax => Quantity * UnitPriceExclTax;
-    public decimal NetExclTax => GrossExclTax - DiscountExclTax;
-}
-
-/// <summary>
-/// Répartition d'une remise globale au prorata des montants HT, pour respecter la TVA par taux : chaque part suit le taux
-/// de la ligne qui la porte (règle fiscale : une réduction de prix diminue la base imposable de chaque taux à proportion).
-/// </summary>
-public static class DiscountAllocation
-{
-    /// <summary>
-    /// Parts arrondies au centime, dont la somme vaut exactement <paramref name="discount"/>. Le reste d'arrondi va à la
-    /// plus grosse base. Les bases nulles ou négatives ne reçoivent rien. Une remise supérieure au total est refusée.
-    /// </summary>
-    public static decimal[] Allocate(IReadOnlyList<decimal> bases, decimal discount)
-    {
-        var shares = new decimal[bases.Count];
-        if (discount == 0) return shares;
-        if (discount < 0) throw new RejectedException($"remise négative ({discount:0.00})");
-
-        var total = bases.Where(b => b > 0).Sum();
-        if (total <= 0) throw new RejectedException($"remise de {discount:0.00} HT sur une commande sans montant à remiser");
-        if (discount > total) throw new RejectedException($"remise de {discount:0.00} HT supérieure au montant de la commande ({total:0.00} HT)");
-
-        var largest = -1;
-        for (var i = 0; i < bases.Count; i++)
-        {
-            if (bases[i] <= 0) continue;
-            shares[i] = Math.Round(discount * bases[i] / total, 2, MidpointRounding.AwayFromZero);
-            if (largest < 0 || bases[i] > bases[largest]) largest = i;
-        }
-        shares[largest] += discount - shares.Sum();
-        return shares;
-    }
-}
+    OrderLineKind Kind = OrderLineKind.Product);
 
 public enum BuyerKind { Consumer, Business }
 
@@ -135,8 +93,7 @@ public sealed record Order(
     string? PaymentMethodId = null,
     bool IsPaid = true,
     string? TransactionReference = null,
-    decimal? AmountPaid = null,
-    decimal ShippingDiscountExclTax = 0m)
+    decimal? AmountPaid = null)
 {
     public Buyer BuyerOrConsumer => Buyer ?? global::Connector.Core.Buyer.Consumer;
 }
