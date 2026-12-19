@@ -42,3 +42,31 @@ static class OrderCheckTests
         check(OrderCheckService.DocumentOf("Déjà dans le référentiel (pièce BC00007), marquage") == "BC00007", "contrôle : pièce lue dans le journal");
     }
 }
+
+/// <summary>Aides du diagnostic : chaque code du catalogue existe dans le guide, les erreurs connues reçoivent la bonne aide.</summary>
+static class DiagnosticHintTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var hint = DiagnosticHints.For(new DiagnosticResult("Sage : Objets métiers", DiagnosticStatus.Error, "COMException : Erreur inconnue [3706] !"));
+        check(hint?.Code == "OM-3706", "aide : erreur 3706 reconnue");
+        check(DiagnosticHints.For(new DiagnosticResult("Sage : client des commandes web", DiagnosticStatus.Error, "le client « WEB » n'existe pas"))?.Code == "SAGE-CLIENT-WEB", "aide : client WEB absent");
+        check(DiagnosticHints.For(new DiagnosticResult("Sage : lecture SQL", DiagnosticStatus.Ok, "base lue")) is null, "aide : aucune aide sur un contrôle réussi");
+
+        var dir = AppContext.BaseDirectory;
+        string? guide = null;
+        for (var d = new DirectoryInfo(dir); d is not null && guide is null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "docs", "Guide.html"))) guide = Path.Combine(d.FullName, "docs", "Guide.html");
+        check(guide is not null, "guide : docs/Guide.html trouvé");
+        if (guide is null) return;
+        var html = File.ReadAllText(guide);
+        var missing = DiagnosticHints.Catalogue().Select(c => c.Code).Where(c => !html.Contains($"id=\"err-{c}\"")).ToList();
+        check(missing.Count == 0, "guide : chaque code d'aide a sa fiche dans le catalogue" + (missing.Count == 0 ? "" : " (manque " + string.Join(", ", missing) + ")"));
+
+        var ctx = new Connector.BackOffice.DiagnosticExport.Context("TEST", new DateTime(2026, 12, 19, 10, 0, 0), "POSTE", "DOM\\user", "0.9.3");
+        var results = new[] { new DiagnosticResult("Sage : Objets métiers", DiagnosticStatus.Error, "Erreur inconnue [3706]") };
+        var text = Connector.BackOffice.DiagnosticExport.ToText(ctx, results);
+        check(text.Contains("POSTE") && text.Contains("0.9.3") && text.Contains("OM-3706"), "export diagnostic : texte avec poste, version et aide");
+        check(Connector.BackOffice.DiagnosticExport.ToHtml(ctx, results).Contains("Cause probable"), "export diagnostic : page HTML avec aide");
+    }
+}

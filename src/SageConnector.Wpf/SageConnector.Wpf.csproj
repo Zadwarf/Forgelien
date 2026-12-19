@@ -22,4 +22,8 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\docs\Guide.html" Link="docs\Guide.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

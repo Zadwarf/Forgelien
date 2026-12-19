@@ -10,6 +10,7 @@
             <TextBlock Text="Société :" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <ComboBox Width="240" ItemsSource="{Binding Companies}" SelectedItem="{Binding SelectedCompany}"/>
             <Button Content="Recharger la configuration" Command="{Binding ReloadCommand}" Margin="12,0,8,0"/>
+            <Button Content="Guide d'utilisation" Command="{Binding Diagnostic.GuideCommand}" Margin="0,0,8,0"/>
             <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Foreground="Gray"/>
         </StackPanel>
 
@@ -184,6 +185,7 @@
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                         <Button Content="Tester" Command="{Binding RunCommand}"/>
+                                        <Button Content="Exporter" Command="{Binding ExportCommand}" ToolTip="Enregistrer le résultat (HTML ou texte) avec la date, le poste et la version, pour le support"/>
                                         <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Rows}">
@@ -197,7 +199,12 @@
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Icon}" Foreground="{Binding Color}" FontSize="14"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding Check}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,8,0"/>
-                                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Hint}" ToolTip="{Binding HintCause}" TextWrapping="Wrap" Foreground="#8A5A00" FontStyle="Italic" Margin="0,2,0,0">
+                                                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasHint}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -307,9 +314,11 @@
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                         <Button Content="Lancer le diagnostic" Command="{Binding RunCommand}" FontWeight="SemiBold"/>
+                        <Button Content="Exporter (HTML / texte)" Command="{Binding ExportCommand}"/>
+                        <Button Content="Catalogue des erreurs" Command="{Binding GuideCommand}"/>
                         <TextBlock Text="{Binding Summary}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True">
+                    <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="" Width="36">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -318,11 +327,20 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Contrôle" Binding="{Binding Check}" Width="260"/>
+                            <DataGridTextColumn Header="Contrôle" Binding="{Binding Check}" Width="240"/>
                             <DataGridTextColumn Header="Résultat" Binding="{Binding Detail}" Width="*">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="TextWrapping" Value="Wrap"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Aide (survolez pour la cause)" Binding="{Binding Hint}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                        <Setter Property="Foreground" Value="#8A5A00"/>
+                                        <Setter Property="ToolTip" Value="{Binding HintCause}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>

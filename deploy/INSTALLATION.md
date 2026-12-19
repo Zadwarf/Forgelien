@@ -4,8 +4,8 @@
 
 - Windows 10/11 ou Windows Server 2016+. Rien à installer côté .NET : le runtime est inclus dans le paquet.
 - **Poste client Sage 100c** de la même version que le serveur Sage (il fournit les Objets métiers).
-- **Microsoft OLE DB Driver for SQL Server, version 18** (`MSOLEDBSQL`). La version 19 seule ne suffit pas :
-  Sage cherche le pilote sous son nom de la version 18 (erreur 3706 sinon).
+- **Le plus simple : installer le connecteur sur le serveur Sage**, ou sur un poste où Sage 100c s'ouvre déjà. Ailleurs, les
+  Objets métiers peuvent ne pas trouver le pilote SQL attendu (erreur 3706, voir le catalogue des erreurs du guide).
 - Un **compte Windows** qui ouvre la société Sage (partage réseau des fichiers `.mae` / `.gcm`) et un **login SQL**
   en lecture sur la base de la société (`db_datareader`).
 - Le **fichier de licence** du client (`License.lic`).

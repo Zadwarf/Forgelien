@@ -164,6 +164,8 @@ internal static class Diagnostics
         {
             var icon = r.Status switch { DiagnosticStatus.Ok => "OK     ", DiagnosticStatus.Warning => "ATTENTION", _ => "ERREUR " };
             Console.WriteLine($"  [{icon}] {r.Check} : {r.Detail}");
+            if (DiagnosticHints.For(r) is { } hint)
+                Console.WriteLine($"            → [{hint.Code}] {hint.Fix}");
         }
     }
 }

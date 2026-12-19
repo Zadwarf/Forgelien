@@ -49,6 +49,7 @@ Name: "{app}\data"
 [Icons]
 Name: "{autoprograms}\SageConnector - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\SageConnector - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\SageConnector - Guide d'utilisation"; Filename: "{app}\docs\Guide.html"
 
 [Run]
 Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Description: "Ouvrir l'administration (Mise en service)"; \

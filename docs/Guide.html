@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SageConnector – Guide d'installation et d'utilisation</title>
+<style>
+  :root { --accent: #1d5fa8; --ok: #1f8f4e; --wait: #e08a00; --err: #c62828; --muted: #5b6470; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; color: #1f2328; background: #f6f7f9; line-height: 1.55; }
+  nav { position: fixed; top: 0; bottom: 0; left: 0; width: 260px; overflow-y: auto; background: #fff; border-right: 1px solid #e3e6ea; padding: 20px 16px; font-size: 14px; }
+  nav h2 { font-size: 15px; margin: 0 0 10px; color: var(--accent); }
+  nav a { display: block; color: #1f2328; text-decoration: none; padding: 3px 6px; border-radius: 4px; }
+  nav a:hover { background: #eef3fa; } nav a.sub { padding-left: 18px; color: var(--muted); font-size: 13px; }
+  main { margin-left: 260px; padding: 28px 44px 80px; max-width: 1060px; }
+  h1 { font-size: 28px; margin: 0 0 4px; } .lead { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid #e3e6ea; }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+  code, kbd { font-family: Consolas, monospace; font-size: 13px; background: #eef0f3; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #1f2328; color: #e6edf3; padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 10px; border: 1px solid #e3e6ea; vertical-align: top; }
+  th { background: #eef0f3; }
+  .box { background: #fff; border-left: 5px solid var(--accent); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+  .box.warn { border-color: var(--wait); } .box.err { border-color: var(--err); }
+  .err-card { background: #fff; border-radius: 8px; padding: 12px 16px; margin: 10px 0; border-left: 5px solid var(--err); scroll-margin-top: 16px; }
+  .err-card:target { box-shadow: 0 0 0 3px #ffd27a; }
+  .err-card .code { font-family: Consolas, monospace; font-weight: 700; color: var(--err); margin-right: 8px; }
+  .err-card .chk { color: var(--muted); font-size: 13px; }
+  .err-card p { margin: 6px 0 0; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  ol li, ul li { margin: 3px 0; }
+  details { background: #fff; border-radius: 6px; padding: 8px 14px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  @media print { nav { display: none; } main { margin: 0; } }
+</style>
+</head>
+<body>
+<nav>
+  <h2>SageConnector</h2>
+  <a href="#presentation">Présentation</a>
+  <a href="#prerequis">Prérequis</a>
+  <a href="#installation">Installation</a>
+  <a href="#mise-en-service">Mise en service</a>
+  <a class="sub" href="#ms-licence">Licence</a>
+  <a class="sub" href="#ms-societe">Société et Sage</a>
+  <a class="sub" href="#ms-boutique">Boutique</a>
+  <a class="sub" href="#ms-commandes">Commandes</a>
+  <a class="sub" href="#ms-clients">Clients, B2B / B2C</a>
+  <a class="sub" href="#ms-test">Tester</a>
+  <a class="sub" href="#ms-tache">Synchronisation automatique</a>
+  <a href="#flux">Les flux</a>
+  <a href="#controle">Contrôle des commandes</a>
+  <a href="#attente">Commandes en attente</a>
+  <a href="#diagnostic">Diagnostic et export</a>
+  <a href="#catalogue">Catalogue des erreurs</a>
+  <a href="#faq">Questions fréquentes</a>
+  <a href="#maj">Mise à jour et désinstallation</a>
+  <a href="#fichiers">Fichiers et réglages avancés</a>
+</nav>
+
+<main>
+<h1>SageConnector</h1>
+<p class="lead">Guide d'installation, de configuration et de dépannage – Sage 100c et WooCommerce ou Shopify.</p>
+
+<h2 id="presentation">Présentation</h2>
+<p>SageConnector relie une société <b>Sage 100c</b> (Gestion commerciale) à une boutique en ligne <b>WooCommerce</b> ou <b>Shopify</b>. Il tourne sur un poste Windows, en tâche planifiée, et à chaque passage :</p>
+<ul>
+  <li>publie les <b>articles</b> Sage (désignation, prix, stock, poids) vers la boutique ;</li>
+  <li>importe les <b>commandes</b> web dans Sage (bon de commande par défaut), avec le numéro de commande web dans la zone <code>DO_NoWeb</code> de la pièce : une commande n'est jamais créée deux fois ;</li>
+  <li>en option : envoie les <b>clients</b>, enregistre les <b>règlements</b> et envoie les <b>factures</b> par e-mail.</li>
+</ul>
+<p>Le programme <b>SageConnectorAdmin</b> (raccourci « SageConnector – Administration ») sert à tout régler et à surveiller : aucune modification de fichier n'est nécessaire.</p>
+
+<h2 id="prerequis">Prérequis</h2>
+<table>
+  <tr><th>Élément</th><th>Détail</th></tr>
+  <tr><td>Poste d'exécution</td><td>Windows 10/11 ou Windows Server 2016 et plus. Le moteur .NET est inclus. <b>Recommandé : le serveur Sage lui-même</b>, ou un poste où Sage 100c s'ouvre déjà normalement.</td></tr>
+  <tr><td>Sage 100c</td><td>Version 12 ou plus, base SQL Server. Les <b>Objets métiers</b> Sage 100c (même version que Sage) doivent être installés sur le poste : ils servent à écrire les commandes.</td></tr>
+  <tr><td>Compte Windows</td><td>Celui qui exécute la synchronisation. Sage 100c se connecte à SQL Server avec ce compte (authentification Windows) : il doit pouvoir ouvrir la société dans Sage.</td></tr>
+  <tr><td>Utilisateur Sage</td><td>Un utilisateur dédié est conseillé (par exemple <code>API_WEB</code>), avec les droits sur la Gestion commerciale.</td></tr>
+  <tr><td>Boutique</td><td>WooCommerce : une clé d'API REST en <b>Lecture/Écriture</b> (WooCommerce &gt; Réglages &gt; Avancé &gt; API REST). Shopify : une application personnalisée avec son jeton d'accès.</td></tr>
+  <tr><td>Licence</td><td>Le fichier <code>.lic</code> fourni pour le client.</td></tr>
+</table>
+
+<h2 id="installation">Installation</h2>
+<ol>
+  <li>Lancez <code>SageConnector-Setup-&lt;version&gt;.exe</code> en administrateur.</li>
+  <li>Suivez l'assistant : dossier d'installation (<code>C:\SageConnector</code> par défaut), fichier de licence (facultatif à ce stade), puis, si vous cochez la synchronisation automatique, le compte Windows qui l'exécutera, son mot de passe et la fréquence en minutes.</li>
+  <li>La tâche planifiée <b>SageConnector</b> est créée <b>désactivée</b> : rien ne se passe tant que vous ne l'avez pas activée dans « Mise en service ».</li>
+  <li>À la fin, l'administration s'ouvre sur l'onglet <b>Mise en service</b>.</li>
+</ol>
+<div class="box warn">Si la création de la tâche échoue (mot de passe erroné le plus souvent), le détail est dans <code>C:\SageConnector\install.log</code>. Relancez l'installeur ou activez la tâche plus tard depuis « Mise en service ».</div>
+
+<h2 id="mise-en-service">Mise en service</h2>
+<p>L'onglet <b>Mise en service</b> se remplit de haut en bas.</p>
+
+<h3 id="ms-licence">1. Licence</h3>
+<p>Cliquez sur <b>Importer un fichier de licence…</b> et choisissez le fichier <code>.lic</code>. Le client, les sociétés autorisées et la date de fin s'affichent.</p>
+
+<h3 id="ms-societe">2. Société et connexion à Sage 100c</h3>
+<ol>
+  <li><b>Ajouter</b> une société : un nom court (celui de la licence) et le type de boutique.</li>
+  <li><b>Fichier comptable</b> : bouton <b>Parcourir</b> vers le <code>.mae</code> de la société ; le <code>.gcm</code> est proposé automatiquement.</li>
+  <li><b>Serveur SQL</b> (par exemple <code>SERVEUR</code> ou <code>SERVEUR\SAGE100</code>) et <b>base</b> (en général le nom de la société).</li>
+  <li><b>Identifiant SQL</b> : laissez vide pour l'authentification Windows, ou indiquez un login SQL en lecture (<code>db_datareader</code>).</li>
+  <li><b>Utilisateur Sage</b> et son mot de passe.</li>
+</ol>
+
+<h3 id="ms-boutique">3. Connexion à la boutique</h3>
+<p><b>WooCommerce</b> : adresse du site (<code>https://…</code>), clé et secret de l'API REST. Une adresse en <code>http://</code> (site de test) est acceptée : les clés passent alors dans l'adresse, comme l'exige WooCommerce.<br>
+<b>Shopify</b> : domaine <code>maboutique.myshopify.com</code> et jeton d'accès de l'application.</p>
+
+<h3 id="ms-commandes">4. Commandes web dans Sage</h3>
+<ul>
+  <li><b>Article des frais de port</b> : un article Sage non suivi en stock (par exemple <code>PORT</code>) qui reçoit les frais de livraison.</li>
+  <li><b>Souche des pièces web</b> (facultatif) : intitulé d'une souche de vente Sage pour numéroter les pièces web à part.</li>
+  <li>Le numéro de commande web (préfixe + numéro, par exemple <code>WC1042</code>) est écrit dans <code>DO_NoWeb</code> ; la référence de la pièce reste modifiable dans Sage sans risque de doublon.</li>
+</ul>
+
+<h3 id="ms-clients">5. Clients des commandes, particuliers et professionnels</h3>
+<table>
+  <tr><th>Réglage</th><th>Effet</th></tr>
+  <tr><td>Particuliers : <b>client générique</b></td><td>Toutes les commandes de particuliers vont sur un même client Sage (par exemple <code>WEB</code>). Le nom et l'adresse de l'acheteur figurent sur la pièce.</td></tr>
+  <tr><td>Particuliers : <b>un client par compte boutique</b></td><td>L'acheteur est retrouvé par son compte boutique déjà relié, puis par son e-mail dans Sage.</td></tr>
+  <tr><td>Commandes sans compte (invités) sur le client générique</td><td>Une commande passée sans créer de compte va sur le client générique.</td></tr>
+  <tr><td>Créer automatiquement les particuliers inconnus</td><td>Décoché (par défaut) : la commande d'un acheteur inconnu est <b>mise en attente de contrôle</b>. Coché : le client est créé (numéro <code>W…</code>).</td></tr>
+  <tr><td>Distinguer les professionnels (B2B)</td><td>Un acheteur est professionnel selon la règle choisie : SIRET renseigné ; SIRET ou n° de TVA ; ou SIRET, TVA ou raison sociale. Il est retrouvé dans Sage par son SIRET, puis par son n° de TVA intracommunautaire.</td></tr>
+  <tr><td>Créer automatiquement les professionnels inconnus</td><td>Décoché (par défaut) : mise en attente de contrôle. Coché : création avec SIRET, n° de TVA et catégorie comptable selon le pays : France ; Union européenne avec n° de TVA (autoliquidation) ; export hors UE.</td></tr>
+</table>
+
+<h3 id="ms-test">6. Enregistrer et tester</h3>
+<p><b>Enregistrer et tester</b> vérifie la licence, la lecture de la base Sage, l'ouverture par les Objets métiers, la boutique et tout ce qui doit exister : client générique, article de port, articles publiés, souche, droits de la clé d'API, statuts de commandes, moyens de paiement… Chaque ligne en erreur ou en avertissement est suivie d'une <b>aide</b> (« À faire ») ; survolez-la pour la cause probable. Le bouton <b>Exporter</b> enregistre ce résultat pour le support (voir <a href="#diagnostic">Diagnostic</a>).</p>
+
+<h3 id="ms-tache">7. Synchronisation automatique</h3>
+<p>Quand le test est vert, passez d'abord par l'onglet <b>Suivi des flux</b> &gt; <b>Simuler un passage</b> (rien n'est écrit), contrôlez le journal, puis revenez sur <b>Activer</b>. <b>Lancer un passage maintenant</b> exécute la tâche immédiatement.</p>
+
+<h2 id="flux">Les flux</h2>
+<table>
+  <tr><th>Flux</th><th>Sens</th><th>Ce qui est fait</th></tr>
+  <tr><td>Articles et stocks</td><td>Sage → boutique</td><td>Articles actifs « publiés sur le site marchand » : création du produit (en brouillon par défaut), puis mise à jour du nom, du prix, du stock et du poids. Le stock est le disponible des dépôts choisis.</td></tr>
+  <tr><td>Commandes</td><td>Boutique → Sage</td><td>Commandes dans les statuts choisis (par défaut « en cours ») : création de la pièce, lignes articles, port, frais, remises ; contrôle du total ; marquage de la commande dans la boutique.</td></tr>
+  <tr><td>Clients</td><td>Sage → boutique</td><td>Facultatif : création ou mise à jour des comptes clients dans la boutique.</td></tr>
+  <tr><td>Règlements</td><td>Boutique → Sage</td><td>Facultatif : règlement enregistré sur la pièce selon la correspondance moyen de paiement ↔ mode de règlement (onglet « Liaisons »).</td></tr>
+  <tr><td>Factures</td><td>Sage → client</td><td>Facultatif : envoi par e-mail des factures des commandes web.</td></tr>
+</table>
+<p>Un élément qui échoue part dans la <b>file de réessai</b> : il est retenté automatiquement (5, 15, 30 puis 60 minutes) puis passe en « action requise » après 5 essais.</p>
+
+<h2 id="controle">Contrôle des commandes</h2>
+<p>L'onglet <b>Contrôle des commandes</b> donne l'état de chaque flux sur la période choisie :</p>
+<p><span class="dot" style="background:var(--ok)"></span><b>vert</b> : tout est traité ;
+<span class="dot" style="background:var(--wait)"></span><b>orange clignotant</b> : des éléments sont en attente ;
+<span class="dot" style="background:var(--err)"></span><b>rouge clignotant rapide</b> : des erreurs sont à corriger.</p>
+<p>Dessous, la liste des commandes avec leur état, la pièce Sage créée et le détail, filtrable (traitées, en attente, en erreur). Deux exports reprennent la période et le filtre affichés :</p>
+<ul>
+  <li><b>Exporter en CSV</b> : s'ouvre directement dans Excel (séparateur point-virgule) ;</li>
+  <li><b>Récapitulatif HTML</b> : page autonome avec les mêmes blocs de couleur, à envoyer ou imprimer.</li>
+</ul>
+
+<h2 id="attente">Commandes en attente de contrôle</h2>
+<p>Une commande dont l'acheteur est inconnu de Sage (et dont la création automatique n'est pas autorisée) reste en attente. Dans <b>Suivi des flux</b> &gt; « Commandes à corriger », sélectionnez-la puis :</p>
+<ul>
+  <li><b>Rattacher</b> : saisissez le numéro d'un client Sage existant. La commande est importée sur ce client et le compte boutique lui reste relié pour les commandes suivantes.</li>
+  <li><b>Créer le client</b> : le client est créé dans Sage avec les informations de la commande, puis la commande est importée.</li>
+  <li><b>Ignorer la commande</b> : elle ne sera pas importée.</li>
+</ul>
+<p>La décision est prise en compte au passage suivant (ou tout de suite avec « Lancer un passage maintenant »).</p>
+
+<h2 id="diagnostic">Diagnostic et export</h2>
+<p>L'onglet <b>Diagnostic</b> (et le bouton « Tester » de la mise en service) contrôle tout sans rien écrire. Chaque problème est accompagné d'un <b>code</b> (voir le <a href="#catalogue">catalogue</a>), de sa cause probable et de la correction.</p>
+<p><b>Exporter</b> enregistre le résultat en page HTML ou en texte, avec la date, le nom du poste, le compte Windows et la version du connecteur : c'est le document à joindre à une demande d'assistance.</p>
+<p>En ligne de commande, depuis le dossier d'installation :</p>
+<pre><code>SageConnector.exe --company MASOCIETE --diagnostic</code></pre>
+
+<h2 id="catalogue">Catalogue des erreurs</h2>
+<p>Codes affichés par le diagnostic. Le lien depuis l'application ouvre directement la bonne fiche.</p>
+
+<h3>Sage : Objets métiers (écriture des commandes)</h3>
+<div class="err-card" id="err-OM-3706"><span class="code">OM-3706</span><span class="chk">Sage : Objets métiers – « Erreur inconnue [3706] »</span>
+  <p><b>Cause :</b> les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur « fournisseur introuvable »).</p>
+  <p><b>À faire :</b> installez le connecteur sur le serveur Sage ou sur un poste où Sage 100c s'ouvre déjà. Sinon, installez sur ce poste les mêmes pilotes SQL Server que sur le serveur (Programmes et fonctionnalités : « OLE DB Driver », « Native Client »).</p></div>
+<div class="err-card" id="err-OM-SSPI"><span class="code">OM-SSPI</span><span class="chk">Sage : Objets métiers – « contexte SSPI »</span>
+  <p><b>Cause :</b> Sage 100c se connecte à SQL Server avec le compte Windows qui exécute le connecteur ; ce compte n'est pas reconnu par le serveur SQL.</p>
+  <p><b>À faire :</b> en domaine, faites tourner la tâche sous un compte du domaine ayant accès à la base. Hors domaine, créez le même compte local (même nom, même mot de passe) sur ce poste et sur le serveur, ou installez le connecteur sur le serveur Sage.</p></div>
+<div class="err-card" id="err-OM-LOGIN"><span class="code">OM-LOGIN</span><span class="chk">Sage : Objets métiers – mot de passe</span>
+  <p><b>Cause :</b> l'utilisateur Sage est refusé.</p>
+  <p><b>À faire :</b> vérifiez l'utilisateur et son mot de passe dans Sage (Fichier &gt; Autorisations d'accès). Créez de préférence un utilisateur dédié (API_WEB) avec les droits sur la Gestion commerciale.</p></div>
+<div class="err-card" id="err-OM-FICHIER"><span class="code">OM-FICHIER</span><span class="chk">Sage : Objets métiers – fichier introuvable</span>
+  <p><b>Cause :</b> le fichier comptable (.mae) ou commercial (.gcm) n'est pas accessible depuis ce poste.</p>
+  <p><b>À faire :</b> vérifiez les chemins (bouton Parcourir) et que le compte qui exécute le connecteur a accès au partage.</p></div>
+<div class="err-card" id="err-OM-COM"><span class="code">OM-COM</span><span class="chk">Sage : Objets métiers – classe non inscrite</span>
+  <p><b>Cause :</b> les Objets métiers Sage 100c ne sont pas installés sur ce poste.</p>
+  <p><b>À faire :</b> installez « Sage 100c Objets métiers » (même version que Sage) depuis le support d'installation Sage.</p></div>
+<div class="err-card" id="err-OM-AUTRE"><span class="code">OM-AUTRE</span><span class="chk">Sage : Objets métiers – autre erreur</span>
+  <p><b>Cause :</b> l'ouverture de la société par les Objets métiers a échoué.</p>
+  <p><b>À faire :</b> vérifiez que Sage 100c s'ouvre sur ce poste avec le même compte Windows, les chemins .mae/.gcm et l'utilisateur Sage. Le plus sûr est d'installer le connecteur sur le serveur Sage.</p></div>
+
+<h3>Sage : lecture SQL</h3>
+<div class="err-card" id="err-SQL-LOGIN"><span class="code">SQL-LOGIN</span><span class="chk">« Login failed »</span>
+  <p><b>Cause :</b> le serveur SQL refuse l'identifiant.</p>
+  <p><b>À faire :</b> vérifiez l'utilisateur et le mot de passe SQL, ou laissez l'identifiant vide (authentification Windows) si le compte d'exécution a accès à la base.</p></div>
+<div class="err-card" id="err-SQL-RESEAU"><span class="code">SQL-RESEAU</span><span class="chk">serveur introuvable, erreur réseau</span>
+  <p><b>Cause :</b> le serveur SQL n'est pas joignable.</p>
+  <p><b>À faire :</b> vérifiez le nom du serveur et de l'instance, que « SQL Server Browser » tourne pour une instance nommée, et que le pare-feu du serveur laisse passer SQL Server (port 1433 par défaut).</p></div>
+<div class="err-card" id="err-SQL-CERT"><span class="code">SQL-CERT</span><span class="chk">certificat non approuvé</span>
+  <p><b>Cause :</b> le certificat du serveur SQL n'est pas reconnu.</p>
+  <p><b>À faire :</b> « Mise en service » ajoute <code>TrustServerCertificate=True</code> automatiquement ; pour une chaîne saisie à la main, ajoutez-le, ou installez un certificat reconnu sur le serveur.</p></div>
+<div class="err-card" id="err-SQL-AUTRE"><span class="code">SQL-AUTRE</span><span class="chk">autre erreur de lecture</span>
+  <p><b>Cause :</b> la base Sage n'a pas pu être lue.</p>
+  <p><b>À faire :</b> vérifiez serveur, base et identifiant. Le compte a besoin au minimum du rôle <code>db_datareader</code>.</p></div>
+
+<h3>Sage : paramétrage</h3>
+<div class="err-card" id="err-SAGE-ARTICLES"><span class="code">SAGE-ARTICLES</span><span class="chk">articles à publier</span>
+  <p><b>Cause :</b> aucun article ne répond aux critères de publication.</p>
+  <p><b>À faire :</b> cochez « Publié sur le site marchand » sur les fiches articles à vendre en ligne.</p></div>
+<div class="err-card" id="err-SAGE-DEPOT"><span class="code">SAGE-DEPOT</span><span class="chk">dépôts de stock</span>
+  <p><b>Cause :</b> un dépôt de la configuration n'existe pas dans Sage.</p>
+  <p><b>À faire :</b> corrigez la liste des dépôts ou laissez-la vide pour cumuler tous les dépôts.</p></div>
+<div class="err-card" id="err-SAGE-CLIENT-WEB"><span class="code">SAGE-CLIENT-WEB</span><span class="chk">client des commandes web</span>
+  <p><b>Cause :</b> le client générique est absent ou en sommeil.</p>
+  <p><b>À faire :</b> créez une fiche client (par exemple WEB, « Clients internet ») ou réactivez-la, puis indiquez son numéro dans « Mise en service ».</p></div>
+<div class="err-card" id="err-SAGE-COLLECTIF"><span class="code">SAGE-COLLECTIF</span><span class="chk">compte collectif des nouveaux clients</span>
+  <p><b>Cause :</b> le compte général des clients créés n'existe pas.</p>
+  <p><b>À faire :</b> indiquez un compte collectif existant (en général 411000).</p></div>
+<div class="err-card" id="err-SAGE-SOUCHE"><span class="code">SAGE-SOUCHE</span><span class="chk">souche des pièces web</span>
+  <p><b>Cause :</b> la souche indiquée n'existe pas.</p>
+  <p><b>À faire :</b> créez-la (Paramètres société &gt; Gestion commerciale &gt; Souches) ou videz le champ pour utiliser la souche par défaut.</p></div>
+<div class="err-card" id="err-SAGE-PORT"><span class="code">SAGE-PORT</span><span class="chk">article des frais de port</span>
+  <p><b>Cause :</b> l'article de port est absent : une commande avec port serait rejetée.</p>
+  <p><b>À faire :</b> créez un article non suivi en stock (par exemple PORT, « Frais de port ») avec le bon taux de TVA.</p></div>
+<div class="err-card" id="err-SAGE-FRAIS"><span class="code">SAGE-FRAIS</span><span class="chk">article des frais additionnels</span>
+  <p><b>Cause :</b> aucun article pour les frais additionnels (frais de paiement, emballage cadeau…).</p>
+  <p><b>À faire :</b> créez un article non suivi en stock (par exemple FRAIS), ou ignorez l'avertissement si la boutique n'en facture jamais.</p></div>
+<div class="err-card" id="err-SAGE-NOWEB"><span class="code">SAGE-NOWEB</span><span class="chk">zone « N° de commande web »</span>
+  <p><b>Cause :</b> la colonne <code>DO_NoWeb</code> n'existe pas dans cette version de Sage.</p>
+  <p><b>À faire :</b> mettez Sage à jour, ou réglez <code>Orders.IdempotenceField</code> sur <code>DO_Ref</code>.</p></div>
+<div class="err-card" id="err-SAGE-REGLEMENT"><span class="code">SAGE-REGLEMENT</span><span class="chk">modes de règlement</span>
+  <p><b>Cause :</b> aucun mode de règlement dans Sage.</p>
+  <p><b>À faire :</b> créez-les (Paramètres société &gt; Tiers &gt; Modes de règlement).</p></div>
+
+<h3>Boutique</h3>
+<div class="err-card" id="err-SHOP-HTTP"><span class="code">SHOP-HTTP</span><span class="chk">Boutique : API – 401</span>
+  <p><b>Cause :</b> la boutique refuse la clé.</p>
+  <p><b>À faire :</b> WooCommerce : recréez une clé (Réglages &gt; Avancé &gt; API REST, Lecture/Écriture). Shopify : vérifiez le jeton de l'application.</p></div>
+<div class="err-card" id="err-SHOP-RESEAU"><span class="code">SHOP-RESEAU</span><span class="chk">Boutique : API – injoignable</span>
+  <p><b>Cause :</b> la boutique n'est pas joignable depuis ce poste.</p>
+  <p><b>À faire :</b> ouvrez l'adresse dans un navigateur sur ce poste ; vérifiez l'adresse, le proxy, le pare-feu et que le site n'est pas en maintenance.</p></div>
+<div class="err-card" id="err-WOO-LECTURE"><span class="code">WOO-LECTURE</span><span class="chk">clé d'API (lecture)</span>
+  <p><b>Cause :</b> la clé ne permet pas de lire la boutique.</p>
+  <p><b>À faire :</b> recréez une clé dans WooCommerce &gt; Réglages &gt; Avancé &gt; API REST.</p></div>
+<div class="err-card" id="err-WOO-ECRITURE"><span class="code">WOO-ECRITURE</span><span class="chk">clé d'API (écriture)</span>
+  <p><b>Cause :</b> la clé est en lecture seule.</p>
+  <p><b>À faire :</b> passez la clé en « Lecture/Écriture ».</p></div>
+<div class="err-card" id="err-WOO-STATUT"><span class="code">WOO-STATUT</span><span class="chk">statut de commande</span>
+  <p><b>Cause :</b> un statut à importer n'existe pas dans la boutique.</p>
+  <p><b>À faire :</b> utilisez les identifiants WooCommerce des statuts (processing, on-hold, completed…).</p></div>
+<div class="err-card" id="err-SHOP-PAIEMENT"><span class="code">SHOP-PAIEMENT</span><span class="chk">moyens de paiement</span>
+  <p><b>Cause :</b> aucun moyen de paiement activé dans la boutique.</p>
+  <p><b>À faire :</b> activez-en au moins un (WooCommerce &gt; Réglages &gt; Paiements), puis reliez-le à un mode de règlement Sage dans « Liaisons ».</p></div>
+<div class="err-card" id="err-SHOPIFY-DROITS"><span class="code">SHOPIFY-DROITS</span><span class="chk">droits de l'application</span>
+  <p><b>Cause :</b> l'application Shopify n'a pas tous les droits nécessaires.</p>
+  <p><b>À faire :</b> ajoutez les autorisations indiquées, réinstallez l'application et recopiez le nouveau jeton.</p></div>
+<div class="err-card" id="err-SHOPIFY-STOCK"><span class="code">SHOPIFY-STOCK</span><span class="chk">emplacement de stock</span>
+  <p><b>Cause :</b> l'emplacement de stock n'est pas déterminé.</p>
+  <p><b>À faire :</b> indiquez l'identifiant de l'emplacement (LocationId) quand la boutique en a plusieurs.</p></div>
+
+<h3>Divers</h3>
+<div class="err-card" id="err-REGL-LIAISONS"><span class="code">REGL-LIAISONS</span><span class="chk">Règlements : correspondances</span>
+  <p><b>Cause :</b> un moyen de paiement n'est relié à aucun mode de règlement Sage.</p>
+  <p><b>À faire :</b> reliez-les dans l'onglet « Liaisons Sage / boutique ».</p></div>
+<div class="err-card" id="err-FILE-REESSAI"><span class="code">FILE-REESSAI</span><span class="chk">File de réessai</span>
+  <p><b>Cause :</b> des éléments attendent une correction.</p>
+  <p><b>À faire :</b> ouvrez « Suivi des flux », corrigez la cause indiquée puis « Réessayer au prochain passage ».</p></div>
+<div class="err-card" id="err-EXEC"><span class="code">EXEC</span><span class="chk">Exécution du diagnostic</span>
+  <p><b>Cause :</b> le programme du connecteur n'a pas pu être lancé ou a échoué.</p>
+  <p><b>À faire :</b> vérifiez que SageConnector.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » &gt; Enregistrer).</p></div>
+
+<h2 id="faq">Questions fréquentes</h2>
+<details><summary>Sur quel poste installer le connecteur ?</summary>
+<p>De préférence sur le serveur Sage, ou sur un poste où Sage 100c s'ouvre déjà avec le compte qui exécutera la tâche. Les Objets métiers utilisent la même connexion que Sage : si Sage s'ouvre, le connecteur peut écrire.</p></details>
+<details><summary>Une commande peut-elle être importée deux fois ?</summary>
+<p>Non. Le numéro de commande web est écrit dans <code>DO_NoWeb</code> et recherché avant chaque création, en plus de la table de correspondance du connecteur. Modifier la référence de la pièce dans Sage ne pose aucun problème.</p></details>
+<details><summary>Que se passe-t-il pour un client inconnu ?</summary>
+<p>Par défaut, la commande est mise en attente de contrôle : voir <a href="#attente">Commandes en attente</a>. Vous pouvez autoriser la création automatique séparément pour les particuliers et les professionnels.</p></details>
+<details><summary>Comment un professionnel est-il reconnu ?</summary>
+<p>Selon la règle choisie : SIRET renseigné ; SIRET ou n° de TVA ; ou SIRET, TVA ou raison sociale. Il est retrouvé dans Sage par SIRET (<code>CT_Siret</code>) puis par n° de TVA (<code>CT_Identifiant</code>). Un professionnel de l'Union européenne avec un n° de TVA reçoit la catégorie comptable UE (autoliquidation).</p></details>
+<details><summary>Le total de la pièce Sage diffère de la commande</summary>
+<p>Un écart supérieur à 0,05 € est signalé en avertissement dans le journal. Il vient en général d'un taux de TVA différent entre l'article Sage et le produit, ou d'une remise. Vérifiez la fiche article.</p></details>
+<details><summary>Une commande est en erreur, que faire ?</summary>
+<p>Le détail est dans « Contrôle des commandes » et « Suivi des flux ». Corrigez la cause (article absent, client…), puis « Réessayer au prochain passage ». Sans action, elle est retentée automatiquement.</p></details>
+<details><summary>Rien ne se passe automatiquement</summary>
+<p>Vérifiez dans « Mise en service » &gt; Synchronisation automatique que la tâche est <b>activée</b> et que le dernier passage a réussi. Le mot de passe du compte de la tâche a pu changer : relancez l'installeur pour le saisir à nouveau.</p></details>
+<details><summary>Quelles informations envoyer au support ?</summary>
+<p>L'export du diagnostic (bouton Exporter), et si besoin le récapitulatif HTML de « Contrôle des commandes ». Ils contiennent la date, le poste, le compte et la version, sans aucun mot de passe.</p></details>
+<details><summary>Ma licence arrive à échéance</summary>
+<p>La date de fin est affichée dans « Mise en service ». Importez le nouveau fichier <code>.lic</code> reçu : il remplace l'ancien sans autre manipulation.</p></details>
+
+<h2 id="maj">Mise à jour et désinstallation</h2>
+<p><b>Mise à jour</b> : relancez l'installeur de la nouvelle version. La configuration, la licence et le dossier <code>data</code> (journal, correspondances, file de réessai) sont conservés.</p>
+<p><b>Désinstallation</b> : Paramètres &gt; Applications &gt; SageConnector &gt; Désinstaller. La tâche et le programme sont retirés ; configuration, licence et données sont gardées.</p>
+
+<h2 id="fichiers">Fichiers et réglages avancés</h2>
+<table>
+  <tr><th>Fichier</th><th>Rôle</th></tr>
+  <tr><td><code>Config.json</code></td><td>Configuration des sociétés (écrite par « Mise en service »).</td></tr>
+  <tr><td><code>License.lic</code></td><td>Licence du client.</td></tr>
+  <tr><td><code>data\</code></td><td>Une base par société : correspondances Sage ↔ boutique, journal, file de réessai.</td></tr>
+  <tr><td><code>install.log</code></td><td>Journal de l'installation de la tâche planifiée.</td></tr>
+</table>
+<p>Réglages avancés de <code>Config.json</code> (section <code>Orders</code>) : <code>DocumentType</code> (Commande par défaut), <code>DocumentRefPrefix</code>, <code>MaxOrdersPerRun</code> (50), <code>TotalTolerance</code> (0,05), <code>FeeArticleRef</code>, <code>Retry.BackoffMinutes</code>, <code>B2B.CatTarif</code>, <code>B2B.CatComptaFrance</code> / <code>CatComptaUe</code> / <code>CatComptaExport</code>. Section <code>Articles</code> : <code>DepotNumbers</code>, <code>StockMode</code>, <code>SyncFields</code>, <code>NewProductStatus</code>.</p>
+</main>
+</body>
+</html>
