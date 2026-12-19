@@ -197,6 +197,9 @@
   <p><b>À faire :</b> vérifiez que Sage 100c s'ouvre sur ce poste avec le même compte Windows, les chemins .mae/.gcm et l'utilisateur Sage. Le plus sûr est d'installer le connecteur sur le serveur Sage.</p></div>
 
 <h3>Sage : lecture SQL</h3>
+<div class="err-card" id="err-SQL-BASE"><span class="code">SQL-BASE</span><span class="chk">« Nom d'objet 'F_ARTICLE' non valide », « Invalid object name »</span>
+  <p><b>Cause :</b> la connexion SQL aboutit, mais pas sur la base de la société : le nom de la base est vide ou erroné.</p>
+  <p><b>À faire :</b> dans « Mise en service », renseignez le champ <b>Base</b> avec le nom de la base SQL de la société (en général le nom du fichier, par exemple BIJOU).</p></div>
 <div class="err-card" id="err-SQL-LOGIN"><span class="code">SQL-LOGIN</span><span class="chk">« Login failed »</span>
   <p><b>Cause :</b> le serveur SQL refuse l'identifiant.</p>
   <p><b>À faire :</b> vérifiez l'utilisateur et le mot de passe SQL, ou laissez l'identifiant vide (authentification Windows) si le compte d'exécution a accès à la base.</p></div>
@@ -240,6 +243,9 @@
   <p><b>À faire :</b> créez-les (Paramètres société &gt; Tiers &gt; Modes de règlement).</p></div>
 
 <h3>Boutique</h3>
+<div class="err-card" id="err-SHOP-CONFIG"><span class="code">SHOP-CONFIG</span><span class="chk">Boutique : API – JsonException</span>
+  <p><b>Cause :</b> un réglage de la boutique a un format invalide dans la configuration.</p>
+  <p><b>À faire :</b> rouvrez « Mise en service », vérifiez la connexion à la boutique et cliquez sur Enregistrer.</p></div>
 <div class="err-card" id="err-SHOP-HTTP"><span class="code">SHOP-HTTP</span><span class="chk">Boutique : API – 401</span>
   <p><b>Cause :</b> la boutique refuse la clé.</p>
   <p><b>À faire :</b> WooCommerce : recréez une clé (Réglages &gt; Avancé &gt; API REST, Lecture/Écriture). Shopify : vérifiez le jeton de l'application.</p></div>

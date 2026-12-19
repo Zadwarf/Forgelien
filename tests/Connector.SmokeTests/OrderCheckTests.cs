@@ -70,3 +70,22 @@ static class DiagnosticHintTests
         check(Connector.BackOffice.DiagnosticExport.ToHtml(ctx, results).Contains("Cause probable"), "export diagnostic : page HTML avec aide");
     }
 }
+
+static class ConfigEditorBoolTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "sc-bool-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            Connector.BackOffice.ConfigEditor.CreateEmpty(path);
+            var editor = Connector.BackOffice.ConfigEditor.Load(path);
+            editor.AddCompany("T", "woocommerce");
+            editor.SetSetting("T", Connector.BackOffice.ConfigEditor.Shop, "QueryStringAuth", "true");
+            editor.SaveUnchecked();
+            check(File.ReadAllText(path).Contains("\"QueryStringAuth\": true"), "config : QueryStringAuth enregistré en booléen");
+        }
+        finally { File.Delete(path); }
+        check(DiagnosticHints.For(new DiagnosticResult("Sage : lecture SQL", DiagnosticStatus.Error, "SqlException : Nom d'objet 'P_REGLEMENT' non valide."))?.Code == "SQL-BASE", "aide : base SQL non renseignée");
+    }
+}

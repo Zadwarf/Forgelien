@@ -35,6 +35,18 @@ public static class DiagnosticHints
             "Vérifiez que Sage 100c s'ouvre sur ce poste avec le même compte Windows, les chemins .mae/.gcm et l'utilisateur Sage. Le plus sûr est d'installer le connecteur sur le serveur Sage."),
 
         // ---- Sage : lecture SQL
+        new("SQL-BASE", "Sage : lecture SQL", "non valide",
+            "La connexion SQL aboutit, mais pas sur la base de la société : les tables Sage (F_ARTICLE, P_REGLEMENT...) sont introuvables. Le nom de la base est vide ou erroné.",
+            "Dans « Mise en service », renseignez le champ Base avec le nom de la base SQL de la société (en général le nom du fichier, par exemple BIJOU), puis Enregistrer et tester."),
+        new("SQL-BASE", "Sage : lecture SQL", "Invalid object name",
+            "La connexion SQL aboutit, mais pas sur la base de la société : les tables Sage sont introuvables.",
+            "Renseignez le champ Base avec le nom de la base SQL de la société (par exemple BIJOU)."),
+        new("SQL-BASE", "Sage : données nécessaires", "non valide",
+            "Les tables Sage sont introuvables : la connexion SQL ne pointe pas sur la base de la société.",
+            "Renseignez le champ Base avec le nom de la base SQL de la société (par exemple BIJOU)."),
+        new("SQL-AUTRE", "Sage : données nécessaires", null,
+            "Le contrôle des données Sage nécessaires n'a pas pu être fait.",
+            "Corrigez d'abord la ligne « Sage : lecture SQL », puis relancez le test."),
         new("SQL-LOGIN", "Sage : lecture SQL", "Login failed",
             "Le serveur SQL refuse l'identifiant de connexion.",
             "Vérifiez l'utilisateur et le mot de passe SQL, ou choisissez « Authentification Windows » si le compte qui exécute le connecteur a accès à la base."),
@@ -78,6 +90,9 @@ public static class DiagnosticHints
             "Créez les modes de règlement dans Sage (Paramètres société > Tiers > Modes de règlement)."),
 
         // ---- Boutique
+        new("SHOP-CONFIG", "Boutique : API", "JsonException",
+            "Un réglage de la boutique a un format invalide dans Config.json.",
+            "Rouvrez « Mise en service », vérifiez la connexion à la boutique et cliquez sur Enregistrer : les réglages sont réécrits au bon format."),
         new("SHOP-HTTP", "Boutique : API", "401",
             "La boutique refuse la clé d'API.",
             "WooCommerce : recréez une clé dans Réglages > Avancé > API REST, droits Lecture/Écriture, et recopiez la clé et le secret. Shopify : vérifiez le jeton de l'application."),

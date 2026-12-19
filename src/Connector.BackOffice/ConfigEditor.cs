@@ -129,6 +129,9 @@ public sealed class ConfigEditor
         var name = parts[^1];
         var existing = node[name];
         var defaultKind = section == Orders ? DefaultKind(key) : null;
+        // Réglages des plugins (Referential, Shop) : pas de modèle de type ; « true » / « false » sont toujours des booléens
+        // (QueryStringAuth...), sinon le plugin refuse la configuration.
+        if (section != Orders && bool.TryParse(text.Trim(), out var flag)) { node[name] = JsonValue.Create(flag); return; }
         node[name] = Typed(text, existing ?? defaultKind);
     }
 
