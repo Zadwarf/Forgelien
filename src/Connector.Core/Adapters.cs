@@ -56,6 +56,9 @@ public sealed class ReferentialAdapter : AdapterBase
     /// <summary>Test de la connexion d'écriture (diagnostic), si le référentiel en a une.</summary>
     public IConnectionProbe? Probe { get; init; }
 
+    /// <summary>Contrôle des données nécessaires (présentes ou absentes) dans le référentiel, si le plugin le propose.</summary>
+    public ISetupCheck? SetupCheck { get; init; }
+
     public ReferentialAdapter Owning(params IDisposable[] disposables)
     {
         foreach (var d in disposables) Own(d);
@@ -71,6 +74,9 @@ public sealed class ChannelAdapter : AdapterBase
     public IOrderSource? Orders { get; init; }
     public IPaymentMethodSource? PaymentMethods { get; init; }
     public IPaymentStatusSink? PaymentStatus { get; init; }
+
+    /// <summary>Contrôle des droits et données nécessaires côté boutique, si le plugin le propose.</summary>
+    public ISetupCheck? SetupCheck { get; init; }
 
     public ChannelAdapter Owning(params IDisposable[] disposables)
     {

@@ -34,6 +34,7 @@ public sealed class SageReferentialFactory : IReferentialFactory
             Lookup = new SageLookup(connections),
             Orders = sink,
             Probe = writer,
+            SetupCheck = new SageSetupCheck(connections, sage, context.Articles, context.Orders),
             // Lecture seule : modes de règlement, suivi des règlements des factures, factures et leur PDF.
             PaymentModes = new SagePaymentModeSource(connections, sage),
             Settlements = new SageSettlementLookup(connections, sage),

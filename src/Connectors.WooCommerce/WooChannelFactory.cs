@@ -22,7 +22,8 @@ public sealed class WooChannelFactory : IChannelFactory
             Customers = new WooCustomerPublisher(client, config.SiretMetaKey),
             Orders = orders,
             PaymentMethods = orders,
-            PaymentStatus = orders
+            PaymentStatus = orders,
+            SetupCheck = new WooSetupCheck(client, config, context.Orders)
         }.Owning(client);
     }
 }

@@ -15,6 +15,179 @@
 
         <TabControl>
 
+            <!-- ============================ Mise en service ============================ -->
+            <TabItem Header="Mise en service" DataContext="{Binding Setup}">
+                <TabItem.Resources>
+                    <Style TargetType="TextBox"><Setter Property="Margin" Value="0,2,0,2"/><Setter Property="Padding" Value="2"/></Style>
+                    <Style TargetType="Button"><Setter Property="Margin" Value="0,2,8,2"/><Setter Property="Padding" Value="10,3"/></Style>
+                    <Style TargetType="GroupBox"><Setter Property="Margin" Value="0,0,0,10"/><Setter Property="Padding" Value="8"/></Style>
+                </TabItem.Resources>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Colonne gauche : licence, société, connexions -->
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <GroupBox Header="1. Licence">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding LicenseState}" Foreground="{Binding LicenseColor}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Importer un fichier de licence..." Command="{Binding ImportLicenseCommand}"/>
+                                        <Button Content="Vérifier" Command="{Binding RefreshLicenseCommand}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="2. Société">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Société en cours :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <ComboBox Width="200" ItemsSource="{Binding DataContext.Companies, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  SelectedItem="{Binding DataContext.SelectedCompany, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        <Button Content="Retirer" Command="{Binding RemoveCompanyCommand}" Margin="8,2,0,2"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <TextBlock Text="Nouvelle société :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Width="160" Text="{Binding NewCompanyName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nom court, par exemple le code de la société Sage (BIJOU)"/>
+                                        <ComboBox Width="110" Margin="6,0" ItemsSource="{Binding ShopTypes}" SelectedItem="{Binding NewShopType}"/>
+                                        <Button Content="Ajouter" Command="{Binding AddCompanyCommand}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Connexion à Sage 100c">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Serveur SQL" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SqlServer}" ToolTip="Nom du serveur SQL de Sage, par exemple SERVEUR ou SERVEUR\SAGE100"/>
+                                    <TextBlock Grid.Row="1" Text="Base (société)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SqlDatabase}"/>
+                                    <TextBlock Grid.Row="2" Text="Identifiant SQL (lecture)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SqlUser}"/>
+                                    <TextBlock Grid.Row="3" Text="Mot de passe SQL" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SqlPassword}"/>
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SqlReferenceNote}" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <TextBlock Grid.Row="5" Text="Fichier comptable (.mae)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding MaePath}"/>
+                                    <Button Grid.Row="5" Grid.Column="2" Content="Parcourir..." Command="{Binding BrowseMaeCommand}" Margin="6,2,0,2"/>
+                                    <TextBlock Grid.Row="6" Text="Fichier commercial (.gcm)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding GcmPath}"/>
+                                    <Button Grid.Row="6" Grid.Column="2" Content="Parcourir..." Command="{Binding BrowseGcmCommand}" Margin="6,2,0,2"/>
+                                    <TextBlock Grid.Row="7" Text="Utilisateur Sage" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding SageUser}"/>
+                                    <TextBlock Grid.Row="8" Text="Mot de passe Sage" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding SagePassword}"/>
+                                </Grid>
+                            </GroupBox>
+
+                            <GroupBox>
+                                <GroupBox.Header>
+                                    <TextBlock><Run Text="Connexion à la boutique ("/><Run Text="{Binding ShopType, Mode=OneWay}"/><Run Text=")"/></TextBlock>
+                                </GroupBox.Header>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/><RowDefinition/><RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="{Binding ShopUrlLabel}" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ShopUrl}"/>
+                                    <TextBlock Grid.Row="1" Text="{Binding ShopKeyLabel}" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ShopKey}"/>
+                                    <TextBlock Grid.Row="2" Text="Clé secrète (cs_...)" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsShopify}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ShopSecret}">
+                                        <TextBox.Style>
+                                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding IsShopify}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+                                        </TextBox.Style>
+                                    </TextBox>
+                                </Grid>
+                            </GroupBox>
+
+                            <GroupBox Header="Commandes web dans Sage">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Client des commandes web" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding WebCustomer}" ToolTip="Numéro du client Sage qui reçoit les commandes (par exemple WEB)"/>
+                                    <TextBlock Grid.Row="1" Text="Article des frais de port" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ShippingArticle}" ToolTip="Référence de l'article Sage des frais de port (par exemple PORT)"/>
+                                </Grid>
+                            </GroupBox>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Enregistrer" Command="{Binding SaveCommand}"/>
+                                <Button Content="Enregistrer et tester" Command="{Binding TestCommand}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Text="Les autres réglages (dépôts, paiements, B2B...) sont dans l'onglet « Liaisons Sage / boutique »."/>
+                        </StackPanel>
+
+                        <!-- Colonne droite : test et synchronisation automatique -->
+                        <StackPanel Grid.Column="1">
+                            <GroupBox Header="3. Test de connexion et prérequis (Sage et boutique)" DataContext="{Binding Diagnostic}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Button Content="Tester" Command="{Binding RunCommand}"/>
+                                        <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="24"/>
+                                                        <ColumnDefinition Width="210"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Icon}" Foreground="{Binding Color}" FontSize="14"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Check}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="4. Synchronisation automatique">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TaskState}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Activer" Command="{Binding EnableTaskCommand}" FontWeight="SemiBold"/>
+                                        <Button Content="Désactiver" Command="{Binding DisableTaskCommand}"/>
+                                        <Button Content="Lancer un passage maintenant" Command="{Binding RunTaskCommand}"/>
+                                        <Button Content="Actualiser" Command="{Binding RefreshTaskCommand}"/>
+                                    </StackPanel>
+                                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Activez la synchronisation une fois le test sans erreur et une simulation vérifiée (onglet « Suivi des flux »). Windows peut demander une confirmation administrateur."/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ============================ Liaisons ============================ -->
             <TabItem Header="Liaisons Sage / boutique" DataContext="{Binding Links}">
                 <DockPanel Margin="8">

@@ -100,6 +100,18 @@ public sealed class WooClient : IDisposable
     public Task AddOrderNoteAsync(long orderId, string note, CancellationToken ct) =>
         SendAsync<JsonElement>(HttpMethod.Post, $"orders/{orderId}/notes", new WooOrderNote { Note = note }, ct);
 
+    // ---- Mise en service ---------------------------------------------------------------------
+
+    /// <summary>Lecture brute d'une ressource (rapports de totaux, utilisés par le contrôle de mise en service).</summary>
+    public async Task<JsonElement> GetJsonAsync(string path, CancellationToken ct) => await GetAsync<JsonElement>(path, ct);
+
+    /// <summary>
+    /// Vérifie que la clé a le droit d'écriture : un lot vide (aucune création, modification ni suppression) est refusé avec
+    /// une erreur 401 si la clé est en lecture seule, et ne modifie rien sinon.
+    /// </summary>
+    public Task CheckWriteAccessAsync(CancellationToken ct) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "products/batch", new { }, ct);
+
     // ---- Transport ---------------------------------------------------------------------------
 
     private Task<T?> GetAsync<T>(string path, CancellationToken ct) => SendAsync<T?>(HttpMethod.Get, path, null, ct);

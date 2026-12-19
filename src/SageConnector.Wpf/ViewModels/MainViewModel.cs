@@ -15,8 +15,11 @@ public sealed class MainViewModel : ObservableObject
         Links = new LinksViewModel(this);
         Diagnostic = new DiagnosticViewModel(this);
         Monitor = new MonitorViewModel(this);
+        Setup = new SetupViewModel(this);
         ReloadCommand = new RelayCommand(_ => Reload());
         Reload();
+        _ = Setup.RefreshLicenseAsync();
+        _ = Setup.RefreshTaskAsync();
     }
 
     public AppSettings Settings { get; }
@@ -27,6 +30,7 @@ public sealed class MainViewModel : ObservableObject
     public LinksViewModel Links { get; }
     public DiagnosticViewModel Diagnostic { get; }
     public MonitorViewModel Monitor { get; }
+    public SetupViewModel Setup { get; }
 
     public ObservableCollection<string> Companies { get; } = new();
     public RelayCommand ReloadCommand { get; }
@@ -40,6 +44,7 @@ public sealed class MainViewModel : ObservableObject
             Links.Load();
             Diagnostic.Clear();
             Monitor.CompanyChanged();
+            Setup.Load();
         }
     }
 
@@ -71,5 +76,6 @@ public sealed class MainViewModel : ObservableObject
 
         _selectedCompany = null;   // force le rechargement des écrans même si le nom est identique
         SelectedCompany = previous is not null && Companies.Contains(previous) ? previous : Companies.FirstOrDefault();
+        if (SelectedCompany is null) Setup.Load();
     }
 }

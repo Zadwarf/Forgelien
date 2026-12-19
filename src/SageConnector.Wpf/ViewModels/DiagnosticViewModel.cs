@@ -42,7 +42,7 @@ public sealed class DiagnosticViewModel : ObservableObject
         RunCommand.Refresh();
     }
 
-    private async Task RunAsync()
+    public async Task RunAsync()
     {
         var company = _main.SelectedCompany;
         if (company is null) return;

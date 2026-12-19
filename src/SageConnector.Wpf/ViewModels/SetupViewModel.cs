@@ -1,0 +1,356 @@
+using System.Collections.ObjectModel;
+using System.Data.Common;
+using System.IO;
+using System.Windows.Media;
+using Connector.BackOffice;
+using Microsoft.Win32;
+
+namespace SageConnector.Wpf.ViewModels;
+
+/// <summary>
+/// Écran « Mise en service » : tout ce qu'il faut pour démarrer chez un client sans ouvrir un fichier. 1. la licence,
+/// 2. la société et ses connexions (Sage et boutique), 3. le test de connexion et le contrôle des prérequis,
+/// 4. la synchronisation automatique (tâche planifiée).
+/// </summary>
+public sealed class SetupViewModel : ObservableObject
+{
+    private readonly MainViewModel _main;
+    private readonly ScheduledTaskService _task = new();
+
+    private string _licenseState = "État de la licence non lu.";
+    private Brush _licenseColor = Brushes.Gray;
+    private string _newCompanyName = "";
+    private string _newShopType = "woocommerce";
+    private string _message = "";
+    private string _taskState = "État de la tâche non lu.";
+    private bool _taskEnabled;
+
+    // Champs de la société sélectionnée
+    private string _sqlServer = "", _sqlDatabase = "", _sqlUser = "", _sqlPassword = "", _sqlRaw = "";
+    private string _maePath = "", _gcmPath = "", _sageUser = "", _sagePassword = "";
+    private string _shopType = "", _shopUrl = "", _shopKey = "", _shopSecret = "";
+    private string _webCustomer = "", _shippingArticle = "";
+    private bool _sqlIsReference;
+
+    public SetupViewModel(MainViewModel main)
+    {
+        _main = main;
+        bool HasCompany(object? _) => _main.Editor is not null && _main.SelectedCompany is not null;
+
+        ImportLicenseCommand = new RelayCommand(_ => ImportLicenseAsync());
+        RefreshLicenseCommand = new RelayCommand(_ => RefreshLicenseAsync());
+        AddCompanyCommand = new RelayCommand(_ => AddCompany());
+        RemoveCompanyCommand = new RelayCommand(_ => RemoveCompany(), HasCompany);
+        BrowseMaeCommand = new RelayCommand(_ => Browse(isMae: true), HasCompany);
+        BrowseGcmCommand = new RelayCommand(_ => Browse(isMae: false), HasCompany);
+        SaveCommand = new RelayCommand(_ => Save(), HasCompany);
+        TestCommand = new RelayCommand(_ => TestAsync(), HasCompany);
+        RefreshTaskCommand = new RelayCommand(_ => RefreshTaskAsync());
+        EnableTaskCommand = new RelayCommand(_ => ChangeTaskAsync(() => _task.EnableAsync(CancellationToken.None), "Synchronisation automatique activée."));
+        DisableTaskCommand = new RelayCommand(_ => ChangeTaskAsync(() => _task.DisableAsync(CancellationToken.None), "Synchronisation automatique désactivée."));
+        RunTaskCommand = new RelayCommand(_ => ChangeTaskAsync(() => _task.RunNowAsync(CancellationToken.None), "Passage lancé : suivez-le dans l'onglet « Suivi des flux »."));
+    }
+
+    public DiagnosticViewModel Diagnostic => _main.Diagnostic;
+
+    public RelayCommand ImportLicenseCommand { get; }
+    public RelayCommand RefreshLicenseCommand { get; }
+    public RelayCommand AddCompanyCommand { get; }
+    public RelayCommand RemoveCompanyCommand { get; }
+    public RelayCommand BrowseMaeCommand { get; }
+    public RelayCommand BrowseGcmCommand { get; }
+    public RelayCommand SaveCommand { get; }
+    public RelayCommand TestCommand { get; }
+    public RelayCommand RefreshTaskCommand { get; }
+    public RelayCommand EnableTaskCommand { get; }
+    public RelayCommand DisableTaskCommand { get; }
+    public RelayCommand RunTaskCommand { get; }
+
+    public string[] ShopTypes { get; } = { "woocommerce", "shopify" };
+
+    public string LicenseState { get => _licenseState; set => Set(ref _licenseState, value); }
+    public Brush LicenseColor { get => _licenseColor; set => Set(ref _licenseColor, value); }
+    public string NewCompanyName { get => _newCompanyName; set => Set(ref _newCompanyName, value); }
+    public string NewShopType { get => _newShopType; set => Set(ref _newShopType, value); }
+    public string Message { get => _message; set => Set(ref _message, value); }
+    public string TaskState { get => _taskState; set => Set(ref _taskState, value); }
+    public bool TaskEnabled { get => _taskEnabled; set => Set(ref _taskEnabled, value); }
+
+    public string SqlServer { get => _sqlServer; set => Set(ref _sqlServer, value); }
+    public string SqlDatabase { get => _sqlDatabase; set => Set(ref _sqlDatabase, value); }
+    public string SqlUser { get => _sqlUser; set => Set(ref _sqlUser, value); }
+    public string SqlPassword { get => _sqlPassword; set => Set(ref _sqlPassword, value); }
+    public string MaePath { get => _maePath; set => Set(ref _maePath, value); }
+    public string GcmPath { get => _gcmPath; set => Set(ref _gcmPath, value); }
+    public string SageUser { get => _sageUser; set => Set(ref _sageUser, value); }
+    public string SagePassword { get => _sagePassword; set => Set(ref _sagePassword, value); }
+    public string ShopType { get => _shopType; private set { Set(ref _shopType, value); Raise(nameof(IsShopify)); Raise(nameof(ShopUrlLabel)); Raise(nameof(ShopKeyLabel)); } }
+    public string ShopUrl { get => _shopUrl; set => Set(ref _shopUrl, value); }
+    public string ShopKey { get => _shopKey; set => Set(ref _shopKey, value); }
+    public string ShopSecret { get => _shopSecret; set => Set(ref _shopSecret, value); }
+    public string WebCustomer { get => _webCustomer; set => Set(ref _webCustomer, value); }
+    public string ShippingArticle { get => _shippingArticle; set => Set(ref _shippingArticle, value); }
+
+    public bool IsShopify => string.Equals(ShopType, "shopify", StringComparison.OrdinalIgnoreCase);
+    public string ShopUrlLabel => IsShopify ? "Domaine (xxx.myshopify.com)" : "Adresse du site";
+    public string ShopKeyLabel => IsShopify ? "Jeton d'accès Admin API" : "Clé client (ck_...)";
+
+    /// <summary>La connexion SQL est une référence (« env:NOM ») : les champs serveur et base ne l'affichent pas, elle est conservée.</summary>
+    public bool SqlIsReference { get => _sqlIsReference; private set { Set(ref _sqlIsReference, value); Raise(nameof(SqlReferenceNote)); } }
+    public string SqlReferenceNote => SqlIsReference
+        ? $"Connexion SQL lue dans la variable « {_sqlRaw[4..]} » : laissez les champs vides pour la conserver."
+        : "Laissez l'identifiant vide pour une authentification Windows (compte de la tâche planifiée).";
+
+    // ---- Chargement --------------------------------------------------------------------------------
+
+    public void Load()
+    {
+        Message = "";
+        var editor = _main.Editor;
+        var company = _main.SelectedCompany;
+        if (editor is null || company is null)
+        {
+            SqlServer = SqlDatabase = SqlUser = SqlPassword = MaePath = GcmPath = SageUser = SagePassword = "";
+            ShopType = ShopUrl = ShopKey = ShopSecret = WebCustomer = ShippingArticle = "";
+            SqlIsReference = false;
+            RefreshCommands();
+            return;
+        }
+
+        string Sage(string key) => editor.GetValue(company, ConfigEditor.Referential, key);
+        string Shop(string key) => editor.GetValue(company, ConfigEditor.Shop, key);
+
+        _sqlRaw = Sage("SqlConnectionString");
+        SqlIsReference = _sqlRaw.StartsWith("env:", StringComparison.OrdinalIgnoreCase);
+        SqlServer = SqlDatabase = SqlUser = SqlPassword = "";
+        if (!SqlIsReference && _sqlRaw != "")
+        {
+            try
+            {
+                var b = new DbConnectionStringBuilder { ConnectionString = _sqlRaw };
+                SqlServer = Get(b, "Server", "Data Source");
+                SqlDatabase = Get(b, "Database", "Initial Catalog");
+                SqlUser = Get(b, "User Id", "UID", "User");
+                SqlPassword = Get(b, "Password", "PWD");
+            }
+            catch (ArgumentException) { /* chaîne non standard : conservée si les champs restent vides */ }
+        }
+
+        MaePath = Sage("MaePath");
+        GcmPath = Sage("GcmPath");
+        SageUser = Sage("User");
+        SagePassword = Sage("Password");
+
+        ShopType = editor.GetPluginType(company, ConfigEditor.Shop) ?? "";
+        ShopUrl = IsShopify ? Shop("ShopDomain") : Shop("BaseUrl");
+        ShopKey = IsShopify ? Shop("AccessToken") : Shop("ConsumerKey");
+        ShopSecret = IsShopify ? "" : Shop("ConsumerSecret");
+
+        WebCustomer = editor.GetValue(company, ConfigEditor.Orders, "WebCustomerNumber");
+        ShippingArticle = editor.GetValue(company, ConfigEditor.Orders, "ShippingArticleRef");
+        RefreshCommands();
+    }
+
+    private static string Get(DbConnectionStringBuilder b, params string[] keys)
+    {
+        foreach (var k in keys)
+            if (b.TryGetValue(k, out var v) && v is not null) return v.ToString() ?? "";
+        return "";
+    }
+
+    private void RefreshCommands()
+    {
+        foreach (var c in new[] { RemoveCompanyCommand, BrowseMaeCommand, BrowseGcmCommand, SaveCommand, TestCommand }) c.Refresh();
+    }
+
+    // ---- 1. Licence --------------------------------------------------------------------------------
+
+    public async Task RefreshLicenseAsync()
+    {
+        try
+        {
+            var run = await _main.Host.LicenseInfoAsync(CancellationToken.None);
+            var text = (run.Output + run.Error).Trim();
+            LicenseState = text == "" ? run.Describe() : text.Replace("Licence : ", "");
+            LicenseColor = run.ExitCode == 0 ? (text.Contains("grâce", StringComparison.OrdinalIgnoreCase) ? Brushes.DarkOrange : Brushes.SeaGreen) : Brushes.Firebrick;
+        }
+        catch (Exception ex)
+        {
+            LicenseState = ex.Message;
+            LicenseColor = Brushes.Firebrick;
+        }
+    }
+
+    private async Task ImportLicenseAsync()
+    {
+        var editor = EnsureEditor();
+        var dialog = new OpenFileDialog { Title = "Fichier de licence SageConnector", Filter = "Licence SageConnector (*.lic)|*.lic|Tous les fichiers (*.*)|*.*" };
+        if (dialog.ShowDialog() != true) return;
+
+        var target = editor.LicensePath;
+        try
+        {
+            if (File.Exists(target)) File.Copy(target, target + ".bak", overwrite: true);
+            File.Copy(dialog.FileName, target, overwrite: true);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            LicenseState = $"Écriture refusée dans {Path.GetDirectoryName(target)} : relancez l'administration en tant qu'administrateur.";
+            LicenseColor = Brushes.Firebrick;
+            return;
+        }
+        await RefreshLicenseAsync();
+    }
+
+    // ---- 2. Sociétés et connexions -----------------------------------------------------------------
+
+    private ConfigEditor EnsureEditor()
+    {
+        if (_main.Editor is { } editor) return editor;
+        ConfigEditor.CreateEmpty(_main.ConfigPath);
+        _main.Reload();
+        return _main.Editor ?? throw new InvalidOperationException("Configuration illisible : " + _main.ConfigPath);
+    }
+
+    private void AddCompany()
+    {
+        var editor = EnsureEditor();
+        var name = NewCompanyName.Trim().ToUpperInvariant();
+        editor.AddCompany(name, NewShopType);
+        if (!Write(editor)) { _main.Reload(); return; }
+        NewCompanyName = "";
+        _main.Reload();
+        _main.SelectedCompany = name;
+        Message = $"Société {name} ajoutée : renseignez ses connexions ci-dessous, enregistrez, puis testez.";
+    }
+
+    private void RemoveCompany()
+    {
+        var editor = _main.Editor;
+        var company = _main.SelectedCompany;
+        if (editor is null || company is null) return;
+        var answer = System.Windows.MessageBox.Show($"Retirer la société « {company} » de la configuration ?\n(Ses données de suivi restent dans le dossier data.)",
+            "SageConnector", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (answer != System.Windows.MessageBoxResult.Yes) return;
+
+        editor.RemoveCompany(company);
+        if (!Write(editor, allowEmpty: true)) { _main.Reload(); return; }
+        _main.Reload();
+        Message = $"Société {company} retirée.";
+    }
+
+    private void Browse(bool isMae)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = isMae ? "Fichier comptable de la société (.mae)" : "Fichier commercial de la société (.gcm)",
+            Filter = isMae ? "Fichier comptable Sage (*.mae)|*.mae" : "Fichier commercial Sage (*.gcm)|*.gcm",
+            FileName = isMae ? MaePath : GcmPath
+        };
+        if (dialog.ShowDialog() != true) return;
+        if (isMae)
+        {
+            MaePath = dialog.FileName;
+            // Les deux fichiers sont en général côte à côte : on propose le .gcm de même nom.
+            var gcm = Path.ChangeExtension(dialog.FileName, ".gcm");
+            if (GcmPath == "" && File.Exists(gcm)) GcmPath = gcm;
+        }
+        else GcmPath = dialog.FileName;
+
+        if (MaePath.StartsWith(@"\\") is false && MaePath.Length > 2 && MaePath[1] == ':' && new DriveInfo(MaePath[..1]).DriveType == DriveType.Network)
+            Message = "Attention : un lecteur réseau (lettre) n'existe pas pour la tâche planifiée ; préférez le chemin \\\\SERVEUR\\partage\\...";
+    }
+
+    private bool Save()
+    {
+        var editor = _main.Editor;
+        var company = _main.SelectedCompany;
+        if (editor is null || company is null) return false;
+
+        void Sage(string key, string value) => editor.SetSetting(company, ConfigEditor.Referential, key, value);
+        void Shop(string key, string value) => editor.SetSetting(company, ConfigEditor.Shop, key, value);
+
+        if (!SqlIsReference || SqlServer.Trim() != "" || SqlDatabase.Trim() != "")
+            Sage("SqlConnectionString", BuildSql());
+        Sage("MaePath", MaePath.Trim());
+        Sage("GcmPath", GcmPath.Trim());
+        Sage("User", SageUser.Trim());
+        Sage("Password", SagePassword);
+
+        if (IsShopify)
+        {
+            Shop("ShopDomain", ShopUrl.Trim().Replace("https://", "").TrimEnd('/'));
+            Shop("AccessToken", ShopKey.Trim());
+        }
+        else
+        {
+            Shop("BaseUrl", ShopUrl.Trim().TrimEnd('/'));
+            Shop("ConsumerKey", ShopKey.Trim());
+            Shop("ConsumerSecret", ShopSecret.Trim());
+            // Un site en http (test local) n'accepte les clés que dans l'adresse.
+            if (ShopUrl.Trim().StartsWith("http://", StringComparison.OrdinalIgnoreCase)) Shop("QueryStringAuth", "true");
+        }
+
+        editor.SetSetting(company, ConfigEditor.Orders, "WebCustomerNumber", WebCustomer.Trim());
+        editor.SetSetting(company, ConfigEditor.Orders, "ShippingArticleRef", ShippingArticle.Trim());
+
+        if (!Write(editor)) return false;
+        _main.Reload();
+        Message = $"Enregistré à {DateTime.Now:HH:mm:ss}.";
+        return true;
+    }
+
+    private string BuildSql()
+    {
+        var b = new DbConnectionStringBuilder
+        {
+            ["Server"] = SqlServer.Trim(),
+            ["Database"] = SqlDatabase.Trim()
+        };
+        if (SqlUser.Trim() == "") b["Integrated Security"] = "True";
+        else { b["User Id"] = SqlUser.Trim(); b["Password"] = SqlPassword; }
+        b["TrustServerCertificate"] = "True";   // serveur Sage local : certificat auto-signé en général
+        return b.ConnectionString;
+    }
+
+    private bool Write(ConfigEditor editor, bool allowEmpty = false)
+    {
+        var errors = editor.Save();
+        if (allowEmpty && errors.All(e => e.StartsWith("Aucune société"))) errors = editor.SaveUnchecked();
+        if (errors.Count == 0) return true;
+        Message = "Configuration non enregistrée :\n - " + string.Join("\n - ", errors);
+        return false;
+    }
+
+    // ---- 3. Test de connexion et prérequis ---------------------------------------------------------
+
+    private async Task TestAsync()
+    {
+        if (!Save()) return;
+        await _main.Diagnostic.RunAsync();
+    }
+
+    // ---- 4. Synchronisation automatique ------------------------------------------------------------
+
+    public async Task RefreshTaskAsync()
+    {
+        try
+        {
+            var state = await _task.GetStateAsync(CancellationToken.None);
+            TaskState = state.Describe();
+            TaskEnabled = state.Enabled;
+        }
+        catch (Exception ex) { TaskState = ex.Message; }
+    }
+
+    private async Task ChangeTaskAsync(Func<Task> change, string done)
+    {
+        try
+        {
+            await change();
+            Message = done;
+        }
+        catch (InvalidOperationException ex) { Message = ex.Message; }
+        await RefreshTaskAsync();
+    }
+}

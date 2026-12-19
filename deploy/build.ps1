@@ -64,7 +64,7 @@ Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
 Write-Host "Paquet : $zip"
 
 # 4. Installeur .exe (facultatif)
-$iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
     & $iscc "/DAppVersion=$Version" "/DSourceDir=$stage" "/O$out" (Join-Path $PSScriptRoot "SageConnector.iss")
     if ($LASTEXITCODE -ne 0) { throw "échec de la compilation Inno Setup" }

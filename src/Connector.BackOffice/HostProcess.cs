@@ -59,6 +59,10 @@ public sealed class HostProcess(string exePath, string configPath)
         return new[] { new DiagnosticResult("Exécution du diagnostic", DiagnosticStatus.Error, detail) };
     }
 
+    /// <summary>État de la licence (--license-info) : lisible même si la configuration n'est pas encore complète.</summary>
+    public Task<HostRunResult> LicenseInfoAsync(CancellationToken ct) =>
+        RunAsync(new[] { "--config", configPath, "--license-info" }, null, ct);
+
     /// <summary>Lance un passage (ou une simulation) ; chaque ligne affichée par l'exécutable est transmise à onLine.</summary>
     public Task<HostRunResult> RunFlowsAsync(string company, IEnumerable<string>? flows, bool dryRun, Action<string>? onLine, CancellationToken ct) =>
         RunAsync(BuildArguments(configPath, company, flows, dryRun, diagnostic: false), onLine, ct);

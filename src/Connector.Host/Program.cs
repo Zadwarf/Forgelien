@@ -70,7 +70,10 @@ catch (ArgumentException ex)
 ConnectorConfig config;
 try
 {
-    config = ConnectorConfig.Load(configPath);
+    // --license-info ne lit que la section License : une configuration encore incomplète (mise en service) suffit.
+    config = licenseInfo && File.Exists(configPath)
+        ? System.Text.Json.JsonSerializer.Deserialize<ConnectorConfig>(File.ReadAllText(configPath), ConnectorConfig.JsonOptions) ?? new ConnectorConfig()
+        : ConnectorConfig.Load(configPath);
 }
 catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
 {

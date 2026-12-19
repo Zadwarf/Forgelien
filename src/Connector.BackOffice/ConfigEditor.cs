@@ -46,6 +46,19 @@ public sealed class ConfigEditor
         return new ConfigEditor(path, node);
     }
 
+    /// <summary>Configuration vierge (aucune société) : point de départ d'une mise en service. N'écrase jamais un fichier existant.</summary>
+    public static void CreateEmpty(string path)
+    {
+        if (File.Exists(path)) return;
+        var root = new JsonObject
+        {
+            ["StoreDirectory"] = "data",
+            ["License"] = new JsonObject { ["Path"] = "License.lic" },
+            ["Companies"] = new JsonArray()
+        };
+        File.WriteAllText(path, root.ToJsonString(WriteOptions));
+    }
+
     public IReadOnlyList<string> CompanyNames =>
         Companies().Select(c => c["Name"]?.GetValue<string>() ?? "").Where(n => n != "").ToList();
 
@@ -133,6 +146,73 @@ public sealed class ConfigEditor
         payments["Mappings"] = array;
     }
 
+    // ---- Mise en service -------------------------------------------------------------------------
+
+    /// <summary>Chemin complet du fichier de licence (License.Path, relatif au fichier de configuration).</summary>
+    public string LicensePath
+    {
+        get
+        {
+            var path = (_root["License"] as JsonObject)?["Path"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(path)) path = "License.lic";
+            return System.IO.Path.IsPathRooted(path)
+                ? path
+                : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path))!, path);
+        }
+    }
+
+    /// <summary>Valeur d'un réglage (chemin pointé), ou "" s'il est absent.</summary>
+    public string GetValue(string company, string section, string key) =>
+        GetSettings(company, section).FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase))?.Value ?? "";
+
+    /// <summary>
+    /// Ajoute une société avec les réglages à renseigner pour Sage et la boutique choisie (woocommerce ou shopify). Les commandes
+    /// vont par défaut sur le client WEB avec l'article de port PORT, comme une installation type.
+    /// </summary>
+    public void AddCompany(string name, string shopType)
+    {
+        name = name.Trim();
+        if (name.Length == 0) throw new ArgumentException("Indiquez le nom de la société.");
+        if (CompanyNames.Contains(name, StringComparer.OrdinalIgnoreCase)) throw new ArgumentException($"La société « {name} » existe déjà.");
+
+        var shopSettings = shopType.Trim().ToLowerInvariant() switch
+        {
+            "woocommerce" => new JsonObject { ["BaseUrl"] = "https://", ["ConsumerKey"] = "", ["ConsumerSecret"] = "" },
+            "shopify" => new JsonObject { ["ShopDomain"] = "", ["AccessToken"] = "", ["ApiVersion"] = "2026-10", ["LocationId"] = "" },
+            _ => throw new ArgumentException("Type de boutique attendu : woocommerce ou shopify.")
+        };
+
+        if (_root["Companies"] is not JsonArray companies)
+        {
+            companies = new JsonArray();
+            _root["Companies"] = companies;
+        }
+        companies.Add(new JsonObject
+        {
+            ["Name"] = name,
+            ["Referential"] = new JsonObject
+            {
+                ["Type"] = "sage100c",
+                ["Settings"] = new JsonObject
+                {
+                    ["SqlConnectionString"] = "", ["MaePath"] = "", ["GcmPath"] = "", ["User"] = "<Administrateur>", ["Password"] = ""
+                }
+            },
+            ["Shop"] = new JsonObject { ["Type"] = shopType.Trim().ToLowerInvariant(), ["Settings"] = shopSettings },
+            ["Orders"] = new JsonObject
+            {
+                ["Enabled"] = true, ["ClientMode"] = "Unique", ["WebCustomerNumber"] = "WEB", ["ShippingArticleRef"] = "PORT",
+                ["DocumentRefPrefix"] = shopType.Trim().ToLowerInvariant() == "shopify" ? "SH" : "WC"
+            }
+        });
+    }
+
+    public void RemoveCompany(string name)
+    {
+        var companies = _root["Companies"] as JsonArray ?? throw new KeyNotFoundException($"Société introuvable : {name}");
+        companies.Remove(Company(name));
+    }
+
     // ---- Validation et enregistrement ------------------------------------------------------------
 
     /// <summary>Contrôles de la configuration complète (mêmes règles que l'exécutable). Liste vide = valide.</summary>
@@ -155,7 +235,12 @@ public sealed class ConfigEditor
     {
         var errors = Validate();
         if (errors.Count > 0) return errors;
+        return SaveUnchecked();
+    }
 
+    /// <summary>Écrit le fichier sans contrôle : réservé à la mise en service (configuration sans société, en cours de saisie).</summary>
+    public IReadOnlyList<string> SaveUnchecked()
+    {
         var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path))!;
         var temp = System.IO.Path.Combine(directory, System.IO.Path.GetFileName(Path) + ".tmp");
         File.WriteAllText(temp, _root.ToJsonString(WriteOptions));

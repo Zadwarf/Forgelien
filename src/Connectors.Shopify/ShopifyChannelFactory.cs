@@ -38,7 +38,8 @@ public sealed class ShopifyChannelFactory : IChannelFactory
             Customers = new ShopifyCustomerPublisher(client, config.CustomerTag, config.SiretMetafield),
             Orders = orders,
             PaymentMethods = orders,
-            PaymentStatus = orders
+            PaymentStatus = orders,
+            SetupCheck = new ShopifySetupCheck(client, config, context.Articles, context.Customers, context.Orders)
         }.Owning(client);
     }
 }

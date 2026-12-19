@@ -10,3 +10,13 @@ public interface IConnectionProbe
 {
     Task<string> ProbeAsync(CancellationToken ct);
 }
+
+/// <summary>
+/// Port optionnel d'un plugin : vérifie, sans rien modifier, que les données et droits nécessaires à la configuration de la
+/// société sont présents (client web, article de port, articles publiés, droits de la clé d'API...). Chaque résultat dit ce
+/// qui est présent ou ce qui manque, et comment le corriger.
+/// </summary>
+public interface ISetupCheck
+{
+    Task<IReadOnlyList<DiagnosticResult>> CheckSetupAsync(CancellationToken ct);
+}

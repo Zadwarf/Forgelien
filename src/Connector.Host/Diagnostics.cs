@@ -83,6 +83,20 @@ internal static class Diagnostics
                 Add("Boutique : API", DiagnosticStatus.Error, Errors.Describe(ex));
             }
 
+            // ---- Mise en service : données et droits nécessaires, présents ou absents (Sage puis boutique)
+            await SetupAsync("Sage : données nécessaires", referential?.SetupCheck);
+            await SetupAsync("Boutique : droits et données", shop?.SetupCheck);
+
+            async Task SetupAsync(string check, ISetupCheck? setup)
+            {
+                if (setup is null) return;
+                try { results.AddRange(await setup.CheckSetupAsync(ct)); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Add(check, DiagnosticStatus.Error, Errors.Describe(ex));
+                }
+            }
+
             // ---- Règlements : moyens de paiement boutique ↔ modes de règlement Sage
             if (company.Orders.Enabled && company.Orders.Payments.Enabled)
             {
