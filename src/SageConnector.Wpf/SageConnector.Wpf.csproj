@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Interface d'administration : liaisons Sage / boutique, diagnostic, suivi des flux. Aucune logique de synchronisation ici :
+       les passages et le diagnostic passent par l'exécutable SageConnector.exe (même verrou, mêmes garde-fous que la tâche planifiée). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SageConnector.Wpf</RootNamespace>
+    <AssemblyName>SageConnectorAdmin</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Connector.BackOffice\Connector.BackOffice.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="BackOffice.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

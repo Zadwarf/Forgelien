@@ -1,0 +1,257 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Connector.Core.Configuration;
+
+namespace Connector.BackOffice;
+
+/// <summary>Un réglage affiché à l'écran : chemin pointé (ex. « B2B.ImportUnpaid »), valeur en texte, et s'il faut le masquer.</summary>
+public sealed record SettingItem(string Key, string Value, bool IsSecret);
+
+/// <summary>Une liaison moyen de paiement boutique → mode de règlement Sage.</summary>
+public sealed record PaymentLink(string Shop, string SageMode);
+
+/// <summary>
+/// Édition de Config.json pour l'interface d'administration. Travaille sur le JSON lui-même (les réglages propres aux plugins
+/// sont conservés tels quels) ; rien n'est écrit sans que la configuration complète soit valide ; une copie .bak du fichier
+/// précédent est conservée. Les commentaires du fichier ne sont pas conservés.
+/// </summary>
+public sealed class ConfigEditor
+{
+    public const string Referential = "Referential";
+    public const string Shop = "Shop";
+    public const string Orders = "Orders";
+
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
+    private static readonly string[] SecretWords = { "password", "secret", "token", "apikey", "api_key", "key", "pwd" };
+
+    private JsonObject _root;
+
+    public string Path { get; }
+
+    private ConfigEditor(string path, JsonObject root)
+    {
+        Path = path;
+        _root = root;
+    }
+
+    public static ConfigEditor Load(string path)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException($"Fichier de configuration introuvable : {path}");
+        var node = JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions
+        {
+            CommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
+        }) as JsonObject ?? throw new InvalidDataException("Configuration vide ou invalide.");
+        return new ConfigEditor(path, node);
+    }
+
+    public IReadOnlyList<string> CompanyNames =>
+        Companies().Select(c => c["Name"]?.GetValue<string>() ?? "").Where(n => n != "").ToList();
+
+    public static bool LooksSecret(string key)
+    {
+        var last = key.Split('.')[^1].ToLowerInvariant();
+        return SecretWords.Any(w => last.Contains(w)) && !last.EndsWith("metakey") && !last.EndsWith("metafield");
+    }
+
+    // ---- Lecture ---------------------------------------------------------------------------------
+
+    /// <summary>Type du plugin (Referential.Type ou Shop.Type), ou null.</summary>
+    public string? GetPluginType(string company, string section) =>
+        (Company(company)[section] as JsonObject)?["Type"]?.GetValue<string>();
+
+    public void SetType(string company, string section, string type)
+    {
+        if (section is not (Referential or Shop)) throw new ArgumentException("Seuls Referential et Shop ont un type.");
+        Section(company, section, create: true)["Type"] = type.Trim();
+    }
+
+    /// <summary>
+    /// Réglages d'une section à plat. Referential et Shop : le contenu de Settings. Orders : tous les réglages de commandes,
+    /// valeurs par défaut comprises (un réglage absent du fichier s'affiche avec sa valeur par défaut). Les tableaux ne sont pas listés.
+    /// </summary>
+    public IReadOnlyList<SettingItem> GetSettings(string company, string section)
+    {
+        var flat = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (section == Orders)
+        {
+            var defaults = JsonSerializer.SerializeToNode(new OrderFlowConfig()) as JsonObject;
+            if (defaults is not null) Flatten(defaults, "", flat);
+        }
+        Flatten(Target(company, section, create: false), "", flat);
+        return flat.Select(kv => new SettingItem(kv.Key, kv.Value, LooksSecret(kv.Key))).ToList();
+    }
+
+    public IReadOnlyList<PaymentLink> GetPaymentLinks(string company)
+    {
+        var mappings = (Company(company)[Orders] as JsonObject)?["Payments"]?["Mappings"] as JsonArray;
+        if (mappings is null) return Array.Empty<PaymentLink>();
+        return mappings.OfType<JsonObject>()
+            .Select(m => new PaymentLink(m["Shop"]?.GetValue<string>() ?? "", m["SageMode"]?.GetValue<string>() ?? ""))
+            .ToList();
+    }
+
+    // ---- Modification ----------------------------------------------------------------------------
+
+    /// <summary>Modifie un réglage (chemin pointé). Le type JSON de l'ancienne valeur est conservé (booléen, nombre, texte).</summary>
+    public void SetSetting(string company, string section, string key, string text)
+    {
+        if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Nom de réglage vide.");
+        var target = Target(company, section, create: true);
+        var parts = key.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var node = target;
+        for (var i = 0; i < parts.Length - 1; i++)
+        {
+            if (node[parts[i]] is not JsonObject child)
+            {
+                child = new JsonObject();
+                node[parts[i]] = child;
+            }
+            node = child;
+        }
+
+        var name = parts[^1];
+        var existing = node[name];
+        var defaultKind = section == Orders ? DefaultKind(key) : null;
+        node[name] = Typed(text, existing ?? defaultKind);
+    }
+
+    public void SetPaymentLinks(string company, IEnumerable<PaymentLink> links)
+    {
+        var orders = Section(company, Orders, create: true);
+        if (orders["Payments"] is not JsonObject payments)
+        {
+            payments = new JsonObject();
+            orders["Payments"] = payments;
+        }
+        var array = new JsonArray();
+        foreach (var l in links.Where(l => !string.IsNullOrWhiteSpace(l.Shop) || !string.IsNullOrWhiteSpace(l.SageMode)))
+            array.Add(new JsonObject { ["Shop"] = l.Shop.Trim(), ["SageMode"] = l.SageMode.Trim() });
+        payments["Mappings"] = array;
+    }
+
+    // ---- Validation et enregistrement ------------------------------------------------------------
+
+    /// <summary>Contrôles de la configuration complète (mêmes règles que l'exécutable). Liste vide = valide.</summary>
+    public IReadOnlyList<string> Validate()
+    {
+        try
+        {
+            var config = _root.Deserialize<ConnectorConfig>(ConnectorConfig.JsonOptions)
+                         ?? throw new InvalidDataException("Configuration vide.");
+            return config.Validate();
+        }
+        catch (JsonException ex)
+        {
+            return new[] { "Configuration illisible : " + ex.Message };
+        }
+    }
+
+    /// <summary>Écrit le fichier si la configuration est valide. Renvoie les erreurs (rien n'est écrit) ou une liste vide.</summary>
+    public IReadOnlyList<string> Save()
+    {
+        var errors = Validate();
+        if (errors.Count > 0) return errors;
+
+        var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path))!;
+        var temp = System.IO.Path.Combine(directory, System.IO.Path.GetFileName(Path) + ".tmp");
+        File.WriteAllText(temp, _root.ToJsonString(WriteOptions));
+
+        if (File.Exists(Path))
+            File.Replace(temp, Path, Path + ".bak");   // le fichier précédent reste disponible en .bak
+        else
+            File.Move(temp, Path);
+        return Array.Empty<string>();
+    }
+
+    // ---- Technique -------------------------------------------------------------------------------
+
+    private IEnumerable<JsonObject> Companies() => (_root["Companies"] as JsonArray)?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>();
+
+    private JsonObject Company(string name) =>
+        Companies().FirstOrDefault(c => string.Equals(c["Name"]?.GetValue<string>(), name, StringComparison.OrdinalIgnoreCase))
+        ?? throw new KeyNotFoundException($"Société introuvable : {name}");
+
+    /// <summary>Section de la société (Referential, Shop ou Orders).</summary>
+    private JsonObject Section(string company, string section, bool create)
+    {
+        var c = Company(company);
+        if (c[section] is JsonObject o) return o;
+        if (!create) return new JsonObject();
+        o = new JsonObject();
+        c[section] = o;
+        return o;
+    }
+
+    /// <summary>Objet dont on édite les réglages : Settings pour Referential et Shop, la section elle-même pour Orders.</summary>
+    private JsonObject Target(string company, string section, bool create)
+    {
+        if (section == Orders) return Section(company, Orders, create);
+        if (section is not (Referential or Shop)) throw new ArgumentException($"Section inconnue : {section}");
+
+        var s = Section(company, section, create);
+        if (s["Settings"] is JsonObject settings) return settings;
+        if (!create) return new JsonObject();
+        settings = new JsonObject();
+        s["Settings"] = settings;
+        return settings;
+    }
+
+    private static void Flatten(JsonObject obj, string prefix, IDictionary<string, string> into)
+    {
+        foreach (var (name, value) in obj)
+        {
+            var key = prefix == "" ? name : prefix + "." + name;
+            switch (value)
+            {
+                case JsonObject child: Flatten(child, key, into); break;
+                case JsonArray: break;   // listes : éditées ailleurs (liaisons de paiement) ou dans le fichier
+                case null: into[key] = ""; break;
+                case JsonValue v: into[key] = Display(v); break;
+            }
+        }
+    }
+
+    private static string Display(JsonValue v)
+    {
+        return v.GetValueKind() switch
+        {
+            JsonValueKind.String => v.GetValue<string>(),
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            _ => v.ToJsonString()
+        };
+    }
+
+    private static JsonNode? DefaultKind(string key)
+    {
+        var defaults = JsonSerializer.SerializeToNode(new OrderFlowConfig()) as JsonObject;
+        JsonNode? node = defaults;
+        foreach (var part in key.Split('.'))
+            node = (node as JsonObject)?[part];
+        return node;
+    }
+
+    /// <summary>Convertit le texte saisi vers le type de la valeur d'origine ; texte si aucune indication.</summary>
+    private static JsonNode? Typed(string text, JsonNode? like)
+    {
+        var t = text.Trim();
+        if (like is JsonValue v)
+        {
+            switch (v.GetValueKind())
+            {
+                case JsonValueKind.True or JsonValueKind.False:
+                    if (bool.TryParse(t, out var b)) return JsonValue.Create(b);
+                    throw new FormatException($"« {text} » n'est pas un booléen (true ou false).");
+                case JsonValueKind.Number:
+                    if (long.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out var l)) return JsonValue.Create(l);
+                    if (decimal.TryParse(t.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var d)) return JsonValue.Create(d);
+                    throw new FormatException($"« {text} » n'est pas un nombre.");
+            }
+        }
+        return JsonValue.Create(text);
+    }
+}

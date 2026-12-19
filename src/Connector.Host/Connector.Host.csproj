@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Connector.Host</RootNamespace>
+    <AssemblyName>SageConnector</AssemblyName>
+
+    <!-- Même bitness que les Objets métiers (voir Sage.ObjetsMetiers.csproj). -->
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Connector.Core\Connector.Core.csproj" />
+    <ProjectReference Include="..\Connector.Licensing\Connector.Licensing.csproj" />
+    <ProjectReference Include="..\Connector.Engine\Connector.Engine.csproj" />
+    <ProjectReference Include="..\Connector.Store.Sqlite\Connector.Store.Sqlite.csproj" />
+    <ProjectReference Include="..\Connectors.WooCommerce\Connectors.WooCommerce.csproj" />
+    <ProjectReference Include="..\Sage.Referential\Sage.Referential.csproj" />
+    <ProjectReference Include="..\Connectors.Shopify\Connectors.Shopify.csproj" />
+    <ProjectReference Include="..\Connectors.PrestaShop\Connectors.PrestaShop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Clé publique de vérification des licences, compilée dans l'exécutable. -->
+    <EmbeddedResource Include="license-public.pem" LogicalName="license-public.pem" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Config.example.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

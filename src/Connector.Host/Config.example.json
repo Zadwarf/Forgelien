@@ -1,0 +1,219 @@
+{
+  // Dossier des bases SQLite (correspondances + journal). Relatif au fichier de configuration.
+  "StoreDirectory": "data",
+
+  // Licence : fichier relatif à ce Config.json. RenewUrl vide = renouvellement par dépôt d'un nouveau fichier .lic.
+  "License": {
+    "Path": "License.lic",
+    "RenewUrl": "",
+    "RenewWindowDays": 10
+  },
+
+  "Companies": [
+    {
+      "Name": "MA_SOCIETE",
+      "Enabled": true,
+
+      // Le système de référence : source des articles et clients, destination des commandes.
+      "Referential": {
+        "Type": "sage100c",
+        "Settings": {
+          // Compte SQL en LECTURE SEULE. "env:NOM" = valeur lue dans la variable d'environnement NOM.
+          "SqlConnectionString": "env:SAGE_SQL_MA_SOCIETE",
+
+          // Écriture des commandes : fichiers de la société (Objets métiers).
+          "MaePath": "C:\\Sage\\MA_SOCIETE.mae",
+          "GcmPath": "C:\\Sage\\MA_SOCIETE.gcm",
+          "User": "<Administrateur>",
+          "Password": "env:SAGE_PWD_MA_SOCIETE"
+        }
+      },
+
+      // La boutique : "woocommerce" ou "shopify". Les réglages de Settings dépendent du type.
+      "Shop": {
+        "Type": "woocommerce",
+        "Settings": {
+          "BaseUrl": "https://boutique.exemple.fr",
+          "ConsumerKey": "env:WOO_KEY_MA_SOCIETE",
+          "ConsumerSecret": "env:WOO_SECRET_MA_SOCIETE",
+          "TimeoutSeconds": 60,
+          "QueryStringAuth": false,
+          "ImportStatuses": [ "processing" ],
+          "StatusAfterImport": ""
+        }
+      },
+
+      "Articles": {
+        "Enabled": true,
+        "SimplesOnly": true,
+        "ExcludeSommeil": true,
+        "PublieOnly": true,
+        "DepotNumbers": [],
+        "StockMode": "Disponible",
+        "SyncFields": [ "name", "price", "stock", "weight" ],
+        "NewProductStatus": "draft",
+        "ShopPricesIncludeTax": false,
+        "WeightToKgFactor": 1,
+        "MaxArticles": 100000
+      },
+
+      "Customers": {
+        // Désactivé par défaut : voir README (e-mail « nouveau compte » selon la boutique).
+        "Enabled": false,
+        "SqlFilter": "CT_Num LIKE 'W%'",
+        "DefaultCountryIso2": "FR"
+      },
+
+      "Orders": {
+        "Enabled": true,
+        "DocumentType": "Commande",
+        "DocumentRefPrefix": "WC",
+        "ClientMode": "Unique",
+        "WebCustomerNumber": "WEB",
+        "CreateCustomerIfMissing": false,
+        "CustomerNumberPrefix": "W",
+        "CompteCollectif": "411000",
+        "ShippingArticleRef": "PORT",
+        "FeeArticleRef": "",
+        "MaxOrdersPerRun": 50,
+        "TotalTolerance": 0.05,
+        "DefaultCountryIso2": "FR",
+
+        // Idempotence : le numéro de commande web (préfixe + numéro) est écrit dans DO_NoWeb et sert de clé de recherche ;
+        // DO_Ref reste informatif et peut être modifié dans Sage sans provoquer de doublon. "DO_Ref" = ancien comportement.
+        "IdempotenceField": "DO_NoWeb",
+
+        // File de réessai : une commande refusée ou en erreur est reprise avec ces délais (minutes, le dernier se répète)
+        // jusqu'à ce que le client la corrige ; « action requise » après ActionRequiredAfterAttempts essais.
+        "Retry": { "BackoffMinutes": [5, 15, 30, 60], "ActionRequiredAfterAttempts": 5 },
+
+        // Professionnels = acheteurs ayant un SIRET valide. Rattachés au client Sage portant ce SIRET (jamais créés).
+        // ImportUnpaid : commande B2B non payée importée sans règlement (statuts à lire : Shop.Settings.UnpaidImportStatuses).
+        "B2B": { "Enabled": false, "ImportUnpaid": true, "DocumentType": "Facture", "TrackSettlement": true },
+
+        // Moyens de paiement boutique -> modes de règlement Sage (libellés tels que dans Sage). Vérifier avec : --payments
+        "Payments": {
+          "Enabled": false,
+          "RecordPayment": true,
+          "DefaultSageMode": "",
+          "Mappings": [
+            { "Shop": "stripe", "SageMode": "Carte bancaire" },
+            { "Shop": "bacs", "SageMode": "Virement" }
+          ]
+        }
+      },
+
+      // Envoi par e-mail (PDF en pièce jointe) des factures émises pour les commandes importées.
+      // Origine du PDF : Referential.Settings.InvoiceFile (Mode Sql ou Folder).
+      "Invoices": {
+        "Enabled": false,
+        "MaxPerRun": 50,
+        "Mail": {
+          "Host": "smtp.exemple.fr", "Port": 587, "UseSsl": true,
+          "User": "env:SMTP_USER", "Password": "env:SMTP_PWD",
+          "From": "facturation@exemple.fr", "FromName": "Ma société", "Bcc": "",
+          "Subject": "Votre facture {invoice}"
+        }
+      }
+    },
+
+    // Exemple Shopify : même Sage, autre boutique. Un préfixe de pièce différent (DocumentRefPrefix) par boutique
+    // évite toute collision de références dans Sage.
+    {
+      "Name": "MA_SOCIETE_SHOPIFY",
+      "Enabled": false,
+
+      "Referential": {
+        "Type": "sage100c",
+        "Settings": {
+          "SqlConnectionString": "env:SAGE_SQL_MA_SOCIETE",
+          "MaePath": "C:\\Sage\\MA_SOCIETE.mae",
+          "GcmPath": "C:\\Sage\\MA_SOCIETE.gcm",
+          "User": "<Administrateur>",
+          "Password": "env:SAGE_PWD_MA_SOCIETE"
+        }
+      },
+
+      "Shop": {
+        "Type": "shopify",
+        "Settings": {
+          "ShopDomain": "ma-boutique.myshopify.com",
+          "ApiVersion": "2026-10",
+
+          // Authentification : SOIT un jeton statique (application « legacy » existante) ...
+          "AccessToken": "env:SHOPIFY_TOKEN_MA_SOCIETE",
+          // ... SOIT une application du Dev Dashboard (jeton de 24 h renouvelé automatiquement ; boutique de la même organisation uniquement) :
+          // "ClientId": "env:SHOPIFY_CLIENT_ID",
+          // "ClientSecret": "env:SHOPIFY_CLIENT_SECRET",
+
+          // Obligatoire s'il y a plusieurs emplacements de stock.
+          "LocationId": "",
+
+          "ImportQuery": "financial_status:paid",
+          "ImportedTag": "sage-imported",
+          "MismatchTag": "sage-total-ecart",
+          "CustomerTag": "sage",
+          "MaxOrderPages": 40,
+          "TimeoutSeconds": 60
+        }
+      },
+
+      "Articles": { "Enabled": true, "ShopPricesIncludeTax": false },
+      "Customers": { "Enabled": false },
+      "Orders": {
+        "Enabled": true,
+        "DocumentRefPrefix": "SH",
+        "ClientMode": "Unique",
+        "WebCustomerNumber": "WEB",
+        "ShippingArticleRef": "PORT"
+      }
+    },
+
+    // Exemple PrestaShop. Avant d'activer : créer la clé du Webservice et un état de commande « Importée dans Sage »
+    // SANS envoi d'e-mail, puis reporter son identifiant dans StateAfterImport.
+    {
+      "Name": "MA_SOCIETE_PRESTASHOP",
+      "Enabled": false,
+
+      "Referential": {
+        "Type": "sage100c",
+        "Settings": {
+          "SqlConnectionString": "env:SAGE_SQL_MA_SOCIETE",
+          "MaePath": "C:\\Sage\\MA_SOCIETE.mae",
+          "GcmPath": "C:\\Sage\\MA_SOCIETE.gcm",
+          "User": "<Administrateur>",
+          "Password": "env:SAGE_PWD_MA_SOCIETE"
+        }
+      },
+
+      "Shop": {
+        "Type": "prestashop",
+        "Settings": {
+          "BaseUrl": "https://presta.exemple.fr",
+          "ApiKey": "env:PRESTA_KEY_MA_SOCIETE",
+          "LanguageId": 1,
+          "DefaultCategoryId": 2,
+          // Règle de taxe des produits créés (id_tax_rules_group) : sans elle, le prix TTC affiché = prix HT.
+          "TaxRulesGroupId": 1,
+          "CustomerGroupId": 3,
+          // États à importer (2 = « Paiement accepté » en installation standard) et état posé après import.
+          "ImportStateIds": [ 2 ],
+          "StateAfterImport": 0,
+          "MaxOrderPages": 40,
+          "TimeoutSeconds": 60
+        }
+      },
+
+      "Articles": { "Enabled": true, "ShopPricesIncludeTax": false },
+      "Customers": { "Enabled": false },
+      "Orders": {
+        "Enabled": true,
+        "DocumentRefPrefix": "PS",
+        "ClientMode": "Unique",
+        "WebCustomerNumber": "WEB",
+        "ShippingArticleRef": "PORT",
+        "FeeArticleRef": "REMISE"
+      }
+    }
+  ]
+}

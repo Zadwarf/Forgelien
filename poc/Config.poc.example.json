@@ -1,0 +1,86 @@
+{
+  // PoC : une société Sage de TEST, une boutique WooCommerce locale et une boutique PrestaShop locale.
+  // Copier en Config.json à côté de l'exécutable, après avoir créé les clés (voir README.md de ce dossier).
+  "StoreDirectory": "data",
+  "License": { "Path": "License.lic", "RenewUrl": "", "RenewWindowDays": 10 },
+
+  "Companies": [
+    {
+      "Name": "POC_WOO",
+      "Enabled": true,
+      "Referential": {
+        "Type": "sage100c",
+        "Settings": {
+          "SqlConnectionString": "env:SAGE_SQL_POC",
+          "MaePath": "C:\\Sage\\TEST\\POC.mae",
+          "GcmPath": "C:\\Sage\\TEST\\POC.gcm",
+          "User": "<Administrateur>",
+          "Password": "env:SAGE_PWD_POC"
+        }
+      },
+      "Shop": {
+        "Type": "woocommerce",
+        "Settings": {
+          // http accepté uniquement parce que c'est localhost. QueryStringAuth = true : en http, WooCommerce
+          // n'accepte pas l'en-tête Basic, les clés passent dans l'adresse.
+          "BaseUrl": "http://localhost:8080",
+          "ConsumerKey": "env:WOO_KEY_POC",
+          "ConsumerSecret": "env:WOO_SECRET_POC",
+          "QueryStringAuth": true,
+          "ImportStatuses": [ "processing" ],
+          "StatusAfterImport": ""
+        }
+      },
+      "Articles": { "Enabled": true, "ShopPricesIncludeTax": false },
+      "Customers": { "Enabled": false },
+      "Orders": {
+        "Enabled": true,
+        "DocumentRefPrefix": "WC",
+        "ClientMode": "Unique",
+        "WebCustomerNumber": "WEB",
+        "ShippingArticleRef": "PORT"
+      }
+    },
+
+    {
+      "Name": "POC_PRESTA",
+      "Enabled": true,
+      "Referential": {
+        "Type": "sage100c",
+        "Settings": {
+          "SqlConnectionString": "env:SAGE_SQL_POC",
+          "MaePath": "C:\\Sage\\TEST\\POC.mae",
+          "GcmPath": "C:\\Sage\\TEST\\POC.gcm",
+          "User": "<Administrateur>",
+          "Password": "env:SAGE_PWD_POC"
+        }
+      },
+      "Shop": {
+        "Type": "prestashop",
+        "Settings": {
+          "BaseUrl": "http://localhost:8081",
+          "ApiKey": "env:PRESTA_KEY_POC",
+          "LanguageId": 1,
+          "DefaultCategoryId": 2,
+          "TaxRulesGroupId": 1,
+          "CustomerGroupId": 3,
+          "ImportStateIds": [ 2 ],
+          // À renseigner : identifiant de l'état « Importée dans Sage » créé à l'étape 4 du README.
+          "StateAfterImport": 0,
+          "MaxOrderPages": 40,
+          "TimeoutSeconds": 60
+        }
+      },
+      "Articles": { "Enabled": true, "ShopPricesIncludeTax": false },
+      "Customers": { "Enabled": false },
+      "Orders": {
+        "Enabled": true,
+        "DocumentRefPrefix": "PS",
+        "ClientMode": "Unique",
+        "WebCustomerNumber": "WEB",
+        "ShippingArticleRef": "PORT",
+        "FeeArticleRef": "REMISE"
+      }
+    }
+  ]
+}

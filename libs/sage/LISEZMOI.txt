@@ -1,0 +1,8 @@
+Déposer ici Objets100cLib.dll (assembly d'interopérabilité des Objets métiers Sage 100c,
+installée avec Sage sur le serveur ou le poste de développement).
+
+Le projet Sage.ObjetsMetiers la référence depuis ce dossier. Pour un autre emplacement :
+  dotnet build -p:SageObjetsMetiersDir="C:\chemin\vers\le\dossier\"
+
+La bitness (x86 ou x64) doit correspondre à celle de votre installation Sage.
+Ne versionnez pas cette DLL : elle est sous licence Sage.

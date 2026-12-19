@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Sage.ObjetsMetiers</RootNamespace>
+
+    <!-- Doit correspondre à l'installation de Sage : x86 pour les Objets métiers 32 bits, x64 pour les 64 bits. -->
+    <PlatformTarget>x86</PlatformTarget>
+
+    <!--
+      Dossier contenant l'assembly d'interopérabilité des Objets métiers (Objets100cLib.dll).
+      Par défaut : libs\sage\ à la racine de la solution. Surcharge possible :
+      dotnet build -p:SageObjetsMetiersDir="C:\Program Files (x86)\Sage\...\"
+    -->
+    <SageObjetsMetiersDir Condition="'$(SageObjetsMetiersDir)' == ''">$(MSBuildThisFileDirectory)..\..\libs\sage\</SageObjetsMetiersDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Objets100cLib">
+      <HintPath>$(SageObjetsMetiersDir)Objets100cLib.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Connector.Core\Connector.Core.csproj" />
+    <ProjectReference Include="..\Sage.Mapping\Sage.Mapping.csproj" />
+  </ItemGroup>
+
+</Project>

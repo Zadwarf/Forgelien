@@ -1,0 +1,19 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Secrets et données d'exécution
+src/Connector.Host/Config.json
+data/
+*.lock
+
+# DLL sous licence Sage
+libs/sage/*.dll
+
+# Licences : la clé privée ne doit JAMAIS entrer dans le dépôt ni dans une livraison client
+*.private.pem
+private.pem
+*.lic
+*.lic.clock
+poc/.env

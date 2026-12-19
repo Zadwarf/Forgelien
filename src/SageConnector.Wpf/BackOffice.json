@@ -1,0 +1,5 @@
+{
+  "ConfigPath": "Config.json",
+  "HostPath": "SageConnector.exe",
+  "RefreshSeconds": 10
+}

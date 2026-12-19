@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Plugin « référentiel Sage 100c » : assemble la lecture SQL et l'écriture par Objets métiers.
+       Même bitness que les Objets métiers (voir Sage.ObjetsMetiers.csproj). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Sage.Referential</RootNamespace>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Connector.Core\Connector.Core.csproj" />
+    <ProjectReference Include="..\Sage.Models\Sage.Models.csproj" />
+    <ProjectReference Include="..\Sage.Sql\Sage.Sql.csproj" />
+    <ProjectReference Include="..\Sage.ObjetsMetiers\Sage.ObjetsMetiers.csproj" />
+  </ItemGroup>
+
+</Project>

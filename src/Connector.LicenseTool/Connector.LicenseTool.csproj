@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Outil de l'émetteur de licences (vous). NE PAS le livrer aux clients : il détient la clé privée. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LicenseTool</AssemblyName>
+    <RootNamespace>Connector.LicenseTool</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Connector.Licensing\Connector.Licensing.csproj" />
+  </ItemGroup>
+
+</Project>
