@@ -40,7 +40,7 @@ static class LicensingTests
         check(LicenseChecker.Check(scoped, now, "acme", "Shopify").Allowed, "licence : société et boutique couvertes (casse ignorée)");
         check(LicenseChecker.Check(scoped, now, "AUTRE", "shopify") is { State: LicenseState.Invalid }, "licence : société non couverte refusée");
         check(LicenseChecker.Check(scoped, now, "ACME", "woocommerce") is { State: LicenseState.Invalid }, "licence : boutique non couverte refusée");
-        check(LicenseChecker.Check(payload, now, "N'IMPORTE", "prestashop").Allowed, "licence : \"*\" couvre tout");
+        check(LicenseChecker.Check(payload, now, "N'IMPORTE", "autreboutique").Allowed, "licence : \"*\" couvre tout");
 
         // ------------------------------------------------------------ gestionnaire de fichier
         var dir = Path.Combine(Path.GetTempPath(), "lic-" + Guid.NewGuid().ToString("N"));

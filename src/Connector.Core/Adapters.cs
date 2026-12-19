@@ -4,7 +4,7 @@ using Connector.Core.Configuration;
 namespace Connector.Core;
 
 // Contrats d'extension : un « référentiel » (Sage, plus tard un autre ERP) et des « canaux » (WooCommerce,
-// Shopify, PrestaShop, ShippingBo...) sont des plugins que l'hôte assemble d'après la configuration.
+// Shopify, ShippingBo...) sont des plugins que l'hôte assemble d'après la configuration.
 // Chaque plugin expose seulement ce qu'il sait faire : les ports non pris en charge restent null.
 
 /// <summary>Ce que reçoit une fabrique pour construire son adaptateur.</summary>

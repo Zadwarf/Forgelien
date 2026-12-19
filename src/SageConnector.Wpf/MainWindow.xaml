@@ -55,7 +55,7 @@
                         <DockPanel Grid.Column="1" Margin="0,0,8,0">
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
                                 <TextBlock Text="Boutique :" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBox Width="140" Text="{Binding ShopType}" ToolTip="woocommerce, shopify ou prestashop"/>
+                                <TextBox Width="140" Text="{Binding ShopType}" ToolTip="woocommerce ou shopify"/>
                             </StackPanel>
                             <DataGrid ItemsSource="{Binding ShopSettings}">
                                 <DataGrid.Columns>

@@ -1,4 +1,4 @@
-# SageConnector : connecteur référentiel (Sage 100c) / boutiques (WooCommerce, Shopify, PrestaShop, ...)
+# SageConnector : connecteur référentiel (Sage 100c) / boutiques (WooCommerce, Shopify, ...)
 
 Trois flux, pilotés par `Config.json`, une base SQLite par société pour l'idempotence et le journal.
 Le référentiel (Sage) et chaque boutique sont des **plugins** : un projet chacun, assemblés par la configuration.
@@ -16,8 +16,8 @@ Sage reste le référentiel : articles, stocks et clients ne remontent jamais de
 ```
  Plugins boutique                      Cœur                              Plugin référentiel
  Connectors.WooCommerce  ┐                                          ┌  Sage.Referential
- Connectors.Shopify      ┼──▶  Connector.Core  ◀──  Connector.Engine ◀┤   (Sage.Sql, Sage.ObjetsMetiers,
- Connectors.PrestaShop   ┘   modèle canonique        flux, idempotence  └    Sage.Mapping, Sage.Models)
+ Connectors.Shopify      ┘──▶  Connector.Core  ◀──  Connector.Engine ◀┤   (Sage.Sql, Sage.ObjetsMetiers,
+                             modèle canonique        flux, idempotence  └    Sage.Mapping, Sage.Models)
                              + ports + fabriques          ▲
                                                    Connector.Host (console, registre des plugins)
 ```
@@ -40,7 +40,6 @@ Un plugin se présente par une **fabrique** (`IReferentialFactory` ou `IChannelF
 | `Connector.Store.Sqlite` | Correspondances référentiel ↔ boutique + journal | Microsoft.Data.Sqlite |
 | `Connectors.WooCommerce` | Plugin WooCommerce (REST v3) | aucune |
 | `Connectors.Shopify` | Plugin Shopify (Admin GraphQL) | aucune |
-| `Connectors.PrestaShop` | Plugin PrestaShop (Webservice XML) | aucune |
 | `Sage.Referential` | Plugin Sage 100c : assemble lecture SQL et écriture Objets métiers | — |
 | `Sage.Sql` | Lecture SQL : articles, stock, clients, recherches | Dapper, SqlClient |
 | `Sage.ObjetsMetiers` | **Écriture** des commandes via les Objets métiers (thread STA unique) | `Objets100cLib.dll` |
@@ -50,7 +49,7 @@ Un plugin se présente par une **fabrique** (`IReferentialFactory` ou `IChannelF
 | `Connector.Host` | Exécutable `SageConnector.exe`, registre des plugins, contrôle de licence, `--diagnostic` | tout ce qui précède |
 | `Connector.BackOffice` | Logique de l'interface d'administration : édition de `Config.json`, suivi des flux, lancement de l'exécutable | aucune |
 | `SageConnector.Wpf` | Interface d'administration (`SageConnectorAdmin.exe`) : liaisons, diagnostic, suivi des flux | — |
-| `tests/Connector.SmokeTests` | Tests sans dépendance (faux Woo, Shopify, PrestaShop, faux Sage) | aucune |
+| `tests/Connector.SmokeTests` | Tests sans dépendance (faux Woo, Shopify, faux Sage) | aucune |
 
 ### Ajouter une boutique (Odoo, ShippingBo...)
 
@@ -101,18 +100,6 @@ Créer une clé d'API REST (lecture/écriture) ; le site doit être en HTTPS. Le
 - **Clients** (`Customers.Enabled`) : `customerSet` par e-mail ; il n'envoie pas d'invitation de compte. Le numéro Sage est stocké dans le métachamp `sage.ct_num`.
 - **SKU** : le SKU Shopify doit être la référence article Sage ; une ligne sans SKU (article libre, pourboire) rejette la commande.
 
-### PrestaShop (`"Type": "prestashop"`)
-
-- **Webservice** : activer le Webservice (Paramètres avancés > Webservice), créer une clé avec les droits lecture/écriture sur `products`, `stock_availables`, `customers`, `addresses`, `countries`, `currencies`, `orders`, `order_histories` (lecture seule sur `orders`, `countries`, `currencies`). HTTPS obligatoire, sauf pour une boutique de test sur `localhost` (voir `poc/`). Tout est échangé en XML : le JSON du Webservice est instable sur certaines versions.
-- **État « importée »** (`StateAfterImport`, obligatoire) : PrestaShop n'a pas d'étiquette de commande. Le connecteur importe les commandes des états `ImportStateIds` (2 = « Paiement accepté ») puis les passe dans votre état dédié via `order_histories` ; c'est ce qui les sort des passages suivants. **Créez cet état sans envoi d'e-mail** (Paramètres de la boutique > Commandes > Statuts), sinon chaque client reçoit un message. Il ne doit pas figurer dans `ImportStateIds`.
-- **Numéro de commande** : l'identifiant (`id_order`), pas la « référence » affichée : plusieurs commandes d'un même panier (transporteurs multiples) partagent la même référence. `DO_Ref` = préfixe + id.
-- **Prix** : PrestaShop enregistre ses prix **HT** ; un article Sage en prix TTC est refusé, et `Articles.ShopPricesIncludeTax` doit rester `false`. Renseigner `TaxRulesGroupId` sinon les produits créés s'affichent sans TVA.
-- **Produits** : clé = référence (égalité exacte, doublon refusé), un produit simple, brouillon (`active = 0`) par défaut, catégorie `DefaultCategoryId`. Le Webservice remplace la ressource à chaque PUT : le connecteur relit le produit, ne modifie que les champs de `SyncFields` et renvoie le tout sans les champs en lecture seule ni les associations. Stock : ligne `stock_availables` du produit (hors déclinaisons), `depends_on_stock = 0`.
-- **Clients** : e-mail comme clé, adresses « Sage » (facturation) et « Sage-livraison » créées ou mises à jour, pays résolu par code ISO (un pays désactivé dans PrestaShop rejette le client). Le Webservice n'envoie pas d'e-mail de bienvenue ; mot de passe aléatoire, le client utilise « mot de passe oublié ». Prénom et nom sont nettoyés des caractères refusés par PrestaShop (chiffres, `@`, `()`...). Le numéro Sage est dans la note privée du client.
-- **Commandes** : lignes en HT (`unit_price_tax_excl`) ; les remises de la commande (codes promo) deviennent une ligne négative et l'emballage cadeau une ligne positive, toutes deux sur `FeeArticleRef` (obligatoire si ces cas existent). Le total TTC de PrestaShop est comparé à celui de Sage.
-- **Filtres** : une référence ou un e-mail contenant `| , [ ] % & \` est refusé (ces caractères changent le sens d'un filtre PrestaShop).
-- **Multiboutique** : `ShopId` (`id_shop`). Non testé.
-
 ## Interface d'administration
 
 `SageConnectorAdmin.exe` (projet `SageConnector.Wpf`, Windows) se place dans le même dossier que `SageConnector.exe` et `Config.json` (chemins réglables dans `BackOffice.json`). Trois écrans, pour la société choisie en haut :
@@ -123,13 +110,13 @@ Créer une clé d'API REST (lecture/écriture) ; le site doit être en HTTPS. Le
 
 ## Particuliers / professionnels, règlements et factures
 
-**Typologie.** Un acheteur est *professionnel* (B2B) s'il porte un **SIRET valide** (14 chiffres, espaces tolérés ; pas de clé de Luhn : des établissements, comme certains de La Poste, ne la respectent pas). Sinon c'est un particulier (B2C). Source du SIRET : PrestaShop = champ `siret` de la fiche client ; WooCommerce = méta de la commande (`SiretMetaKey`, défaut `_billing_siret`, selon votre plugin de champs) ; Shopify = métachamp client (`SiretMetafield`, ex. `custom.siret`). Côté Sage, `Customers.Kind` (`All`, `B2B`, `B2C`) filtre les clients publiés vers la boutique, et le SIRET est écrit dans la boutique.
+**Typologie.** Un acheteur est *professionnel* (B2B) s'il porte un **SIRET valide** (14 chiffres, espaces tolérés ; pas de clé de Luhn : des établissements, comme certains de La Poste, ne la respectent pas). Sinon c'est un particulier (B2C). Source du SIRET : WooCommerce = méta de la commande (`SiretMetaKey`, défaut `_billing_siret`, selon votre plugin de champs) ; Shopify = métachamp client (`SiretMetafield`, ex. `custom.siret`). Côté Sage, `Customers.Kind` (`All`, `B2B`, `B2C`) filtre les clients publiés vers la boutique, et le SIRET est écrit dans la boutique.
 
-**Commandes (`Orders.B2B`).** Une commande B2B est rattachée au client Sage ayant ce SIRET ; **jamais créé**, la commande est rejetée (motif au journal) si le SIRET est introuvable ou porté par plusieurs clients. `DocumentType` peut différer pour le B2B (ex. `Facture`). `ImportUnpaid` : une commande B2B non payée (virement, paiement à échéance) est importée **sans règlement** ; il faut déclarer son statut côté boutique (`UnpaidImportStatuses` Woo, `UnpaidImportStateIds` PrestaShop, `UnpaidImportQuery` Shopify). Une commande de particulier non payée n'est **jamais** importée.
+**Commandes (`Orders.B2B`).** Une commande B2B est rattachée au client Sage ayant ce SIRET ; **jamais créé**, la commande est rejetée (motif au journal) si le SIRET est introuvable ou porté par plusieurs clients. `DocumentType` peut différer pour le B2B (ex. `Facture`). `ImportUnpaid` : une commande B2B non payée (virement, paiement à échéance) est importée **sans règlement** ; il faut déclarer son statut côté boutique (`UnpaidImportStatuses` Woo, `UnpaidImportQuery` Shopify). Une commande de particulier non payée n'est **jamais** importée.
 
-**Modes de règlement (`Orders.Payments`).** Le moyen de paiement de la boutique (Woo `payment_method`, PrestaShop `module`, passerelle Shopify) est converti en mode de règlement Sage par `Mappings` (`Shop` = identifiant technique ou libellé, `SageMode` = libellé Sage), à défaut `DefaultSageMode`, sinon la commande est rejetée : jamais de mode deviné. Un règlement du montant payé est enregistré avec le document (`RecordPayment`). Si le règlement échoue, le document reste créé et la commande est marquée avec un avertissement. **`SageConnector --payments`** liste les modes Sage, les moyens de la boutique et ce qui n'est pas relié.
+**Modes de règlement (`Orders.Payments`).** Le moyen de paiement de la boutique (Woo `payment_method`, passerelle Shopify) est converti en mode de règlement Sage par `Mappings` (`Shop` = identifiant technique ou libellé, `SageMode` = libellé Sage), à défaut `DefaultSageMode`, sinon la commande est rejetée : jamais de mode deviné. Un règlement du montant payé est enregistré avec le document (`RecordPayment`). Si le règlement échoue, le document reste créé et la commande est marquée avec un avertissement. **`SageConnector --payments`** liste les modes Sage, les moyens de la boutique et ce qui n'est pas relié.
 
-**Suivi des règlements B2B (flux `reglements`).** Pour les commandes B2B importées non payées : quand toutes les factures Sage de la commande sont soldées, la commande est marquée payée dans la boutique (Woo `PaidStatus`, PrestaShop `PaidStateId`, Shopify `orderMarkAsPaid`). PrestaShop : `PaidStateId` ne doit être ni dans `ImportStateIds`/`UnpaidImportStateIds` ni égal à `StateAfterImport` (relecture en boucle ; la configuration le refuse).
+**Suivi des règlements B2B (flux `reglements`).** Pour les commandes B2B importées non payées : quand toutes les factures Sage de la commande sont soldées, la commande est marquée payée dans la boutique (Woo `PaidStatus`, Shopify `orderMarkAsPaid`).
 
 **Factures (flux `factures`, `Invoices.Enabled`).** Pour chaque commande importée, le connecteur cherche la facture émise dans Sage (même `DO_Ref`, types `InvoiceDocumentTypes`), récupère le PDF et l'envoie **par e-mail en pièce jointe à l'adresse du client dans Sage**, une seule fois (`Invoices.Mail`, identifiants en `env:`). Origine du PDF, `Referential.Settings.InvoiceFile.Mode` :
 - `Sql` : requête de votre choix (paramètre `@invoice`) renvoyant `Content` (varbinary, par exemple une colonne FILESTREAM) et éventuellement `FileName`. Le nom de la table n'est volontairement pas supposé ;
@@ -141,7 +128,7 @@ Créer une clé d'API REST (lecture/écriture) ; le site doit être en HTTPS. Le
 
 Le connecteur ne s'exécute qu'avec un fichier `License.lic` (à côté de `Config.json`, chemin réglable dans `License.Path`). Le contrôle a lieu avant tout accès à Sage ou à une boutique.
 
-**Ce que contient une licence** : un contrat (`LicenseId`), le client, les sociétés couvertes (noms de `Config.json`, `*` = toutes), les types de boutique couverts (`woocommerce`, `shopify`, `prestashop`, `*`), la fin de la période payée, et des jours de tolérance. Elle est signée avec une clé privée que **vous seul** détenez ; le connecteur ne contient que la clé publique : modifier le fichier (date, société) invalide la signature.
+**Ce que contient une licence** : un contrat (`LicenseId`), le client, les sociétés couvertes (noms de `Config.json`, `*` = toutes), les types de boutique couverts (`woocommerce`, `shopify`, `*`), la fin de la période payée, et des jours de tolérance. Elle est signée avec une clé privée que **vous seul** détenez ; le connecteur ne contient que la clé publique : modifier le fichier (date, société) invalide la signature.
 
 **États** : *valide* (période payée) ; *tolérance* (période échue, le connecteur continue et avertit en console et dans le journal de chaque société) ; *échue* ou *invalide* (aucun flux, code de sortie 3). Une société ou une boutique non couverte est ignorée (code 3) sans bloquer les autres. `SageConnector --license-info` affiche l'état.
 
@@ -184,29 +171,27 @@ Selon la boutique, la création d'un client par l'API peut envoyer un e-mail d'i
 
 **Objets métiers** (`SageObjetsMetiersWriter.cs`) : ouverture de la connexion, `CreateType`, `SetDefaultClient`, `SetDefaultDO_Piece`, `SetDefaultArticle`, création du client. C'est la partie la plus susceptible de demander des ajustements.
 
-**PrestaShop, comportements du Webservice écrits d'après la documentation sans appel réel** : champs obligatoires à la création d'un produit, d'un client et d'une adresse (le schéma `?schema=blank` de VOTRE version fait foi : une erreur 400 liste les champs manquants), retrait des champs en lecture seule d'un produit (`manufacturer_name`, `quantity`, `position_in_category`), absence de mot de passe lors d'un PUT client, comportement d'un PUT produit sans `associations`, POST sur `order_histories`. À valider sur une boutique de test, sur votre version de PrestaShop (8.x et 9.x ont le même Webservice historique).
-
 **Shopify, formes GraphQL écrites d'après la documentation sans appel réel** : `productCreate` + `productVariantsBulkUpdate` (`inventoryItem { sku tracked measurement }`), `inventorySetQuantities` (`changeFromQuantity`, `@idempotent`), `inventoryActivate`, `customerSet` (identifiant + métachamps), `orderUpdate` (métachamps), `tagsAdd`, et le calcul HT des lignes (`originalTotalSet` − `discountAllocations` − taxes si `taxesIncluded`). À valider sur une boutique de développement avant toute boutique réelle : une erreur de champ est renvoyée par Shopify avec un message précis et remonte telle quelle dans le journal.
 
 ## Ce qui est vérifié, et ce qui ne l'est pas
 
 | Élément | État |
 |---|---|
-| Core, Models, Mapping, Woo, Shopify, PrestaShop, Engine (dont B2B, règlements, factures) | Compilés sans erreur ni avertissement |
-| Logique des flux, JSON envoyé à Woo, requêtes GraphQL envoyées à Shopify, XML envoyé à PrestaShop, idempotence, reprise, rejets, limitation de débit, renouvellement de jeton, configuration par plugins, signature et période de licence, renouvellement, horloge | Exécutés : 215 vérifications (hors 5 sur la vraie base SQLite, voir ci-dessous) dans `tests/Connector.SmokeTests` (faux Woo, Shopify, PrestaShop, faux Sage) |
+| Core, Models, Mapping, Woo, Shopify, Engine (dont B2B, règlements, factures) | Compilés sans erreur ni avertissement |
+| Logique des flux, JSON envoyé à Woo, requêtes GraphQL envoyées à Shopify, idempotence, reprise, rejets, limitation de débit, renouvellement de jeton, configuration par plugins, signature et période de licence, renouvellement, horloge | Exécutés : 215 vérifications (hors 5 sur la vraie base SQLite, voir ci-dessous) dans `tests/Connector.SmokeTests` (faux Woo, Shopify, faux Sage) |
 | Contrôle de licence de bout en bout (outil d'émission + hôte avec clé publique intégrée : sans licence, falsifiée, échue, en tolérance) | Exécuté sur une compilation de test |
 | Sage.Sql, Sage.Referential, Store.Sqlite, Host, ObjetsMetiers | Compilés **uniquement contre des stubs** de Dapper, SqlClient, Sqlite et Objets100cLib : cohérence interne vérifiée, pas l'exactitude des API réelles |
 | `Connector.BackOffice` (édition et validation de configuration, arguments et lecture de sortie de l'exécutable), modèles de vue WPF | Logique exécutée dans les 215 vérifications ; modèles de vue compilés contre des stubs WPF |
 | XAML et `App.xaml.cs` de `SageConnector.Wpf` | **Non compilés** (pas de Windows ici) : XAML contrôlé seulement comme XML bien formé. Attendez-vous à corriger de petites erreurs au premier build |
 | Test sur la vraie base SQLite (`SqliteRetryTests`, 5 vérifications : file de réessai conservée après réouverture, journal filtré) | Écrit mais **non exécuté** ici (le paquet Microsoft.Data.Sqlite n'est pas installable hors ligne) ; requêtes SQL seulement vérifiées avec le sqlite3 de Python |
-| Requêtes SQL Sage, Objets métiers, vrai WooCommerce, vrai Shopify, vrai PrestaShop | **Jamais exécutés** |
+| Requêtes SQL Sage, Objets métiers, vrai WooCommerce, vrai Shopify | **Jamais exécutés** |
 
 ## Hors périmètre de cette version
 
 - Adresse de livraison de la commande : non reportée dans Sage (seule l'adresse de facturation crée le client). À ajouter via le lieu de livraison du document ou `F_LIVRAISON`.
 - Note du client, mode de règlement, règlement/acompte du paiement.
 - Conversion HT/TTC des prix (refusée si Sage et boutique divergent), tarifs par catégorie, prix promotionnels.
-- Articles à gamme, conditionnements, nomenclatures ; produits Shopify à plusieurs variantes, déclinaisons PrestaShop. Seuls les articles simples sont lus.
+- Articles à gamme, conditionnements, nomenclatures ; produits Shopify à plusieurs variantes. Seuls les articles simples sont lus.
 - Annulations, remboursements et retours ; commandes Shopify modifiées avant import.
 - Retour du tracking et du statut d'expédition vers la boutique.
 - Sélecteur de clients à publier plus fin que `SqlFilter` ; clients multi-contacts ; adresses de livraison multiples.

@@ -20,7 +20,6 @@
     <ProjectReference Include="..\Connectors.WooCommerce\Connectors.WooCommerce.csproj" />
     <ProjectReference Include="..\Sage.Referential\Sage.Referential.csproj" />
     <ProjectReference Include="..\Connectors.Shopify\Connectors.Shopify.csproj" />
-    <ProjectReference Include="..\Connectors.PrestaShop\Connectors.PrestaShop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

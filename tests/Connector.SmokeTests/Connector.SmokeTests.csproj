@@ -11,7 +11,6 @@
     <ProjectReference Include="..\..\src\Connector.Engine\Connector.Engine.csproj" />
     <ProjectReference Include="..\..\src\Connectors.WooCommerce\Connectors.WooCommerce.csproj" />
     <ProjectReference Include="..\..\src\Connectors.Shopify\Connectors.Shopify.csproj" />
-    <ProjectReference Include="..\..\src\Connectors.PrestaShop\Connectors.PrestaShop.csproj" />
     <ProjectReference Include="..\..\src\Connector.Licensing\Connector.Licensing.csproj" />
     <ProjectReference Include="..\..\src\Connector.Store.Sqlite\Connector.Store.Sqlite.csproj" />
     <ProjectReference Include="..\..\src\Connector.BackOffice\Connector.BackOffice.csproj" />

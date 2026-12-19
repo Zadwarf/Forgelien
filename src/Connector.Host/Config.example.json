@@ -167,53 +167,6 @@
         "WebCustomerNumber": "WEB",
         "ShippingArticleRef": "PORT"
       }
-    },
-
-    // Exemple PrestaShop. Avant d'activer : créer la clé du Webservice et un état de commande « Importée dans Sage »
-    // SANS envoi d'e-mail, puis reporter son identifiant dans StateAfterImport.
-    {
-      "Name": "MA_SOCIETE_PRESTASHOP",
-      "Enabled": false,
-
-      "Referential": {
-        "Type": "sage100c",
-        "Settings": {
-          "SqlConnectionString": "env:SAGE_SQL_MA_SOCIETE",
-          "MaePath": "C:\\Sage\\MA_SOCIETE.mae",
-          "GcmPath": "C:\\Sage\\MA_SOCIETE.gcm",
-          "User": "<Administrateur>",
-          "Password": "env:SAGE_PWD_MA_SOCIETE"
-        }
-      },
-
-      "Shop": {
-        "Type": "prestashop",
-        "Settings": {
-          "BaseUrl": "https://presta.exemple.fr",
-          "ApiKey": "env:PRESTA_KEY_MA_SOCIETE",
-          "LanguageId": 1,
-          "DefaultCategoryId": 2,
-          // Règle de taxe des produits créés (id_tax_rules_group) : sans elle, le prix TTC affiché = prix HT.
-          "TaxRulesGroupId": 1,
-          "CustomerGroupId": 3,
-          // États à importer (2 = « Paiement accepté » en installation standard) et état posé après import.
-          "ImportStateIds": [ 2 ],
-          "StateAfterImport": 0,
-          "MaxOrderPages": 40,
-          "TimeoutSeconds": 60
-        }
-      },
-
-      "Articles": { "Enabled": true, "ShopPricesIncludeTax": false },
-      "Customers": { "Enabled": false },
-      "Orders": {
-        "Enabled": true,
-        "DocumentRefPrefix": "PS",
-        "ClientMode": "Unique",
-        "WebCustomerNumber": "WEB",
-        "ShippingArticleRef": "PORT",
-        "FeeArticleRef": "REMISE"
-      }
     }
   ]
 }

@@ -1,7 +1,6 @@
-# Environnement de PoC : WooCommerce + PrestaShop en local (jamais en production).
+# Environnement de PoC : WooCommerce en local (jamais en production).
 #   docker compose up -d
 #   WooCommerce  : http://localhost:8080   (admin : http://localhost:8080/wp-admin)
-#   PrestaShop   : http://localhost:8081   (admin : http://localhost:8081/admin-poc)
 # Identifiants de test : voir .env.example (copier en .env pour les changer).
 # Les connecteurs acceptent http uniquement pour localhost.
 
@@ -84,50 +83,6 @@ services:
         echo "WooCommerce prêt : créez les clés REST (voir poc/README.md)."
     restart: "no"
 
-  # ---------- PrestaShop ----------
-  db-presta:
-    image: mariadb:11
-    restart: unless-stopped
-    environment:
-      MARIADB_DATABASE: prestashop
-      MARIADB_USER: ps
-      MARIADB_PASSWORD: ${DB_PASSWORD:-poc-db-pass}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-poc-root-pass}
-    volumes:
-      - db-presta:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  prestashop:
-    image: prestashop/prestashop:8
-    restart: unless-stopped
-    depends_on:
-      db-presta:
-        condition: service_healthy
-    ports:
-      - "8081:80"
-    environment:
-      DB_SERVER: db-presta
-      DB_NAME: prestashop
-      DB_USER: ps
-      DB_PASSWD: ${DB_PASSWORD:-poc-db-pass}
-      PS_INSTALL_AUTO: "1"
-      PS_DOMAIN: localhost:8081
-      PS_ENABLE_SSL: "0"
-      PS_LANGUAGE: fr
-      PS_COUNTRY: FR
-      PS_FOLDER_ADMIN: admin-poc
-      PS_FOLDER_INSTALL: install-poc
-      ADMIN_MAIL: admin@example.test
-      ADMIN_PASSWD: ${ADMIN_PASSWORD:-poc-admin-pass}
-    volumes:
-      - prestashop:/var/www/html
-
 volumes:
   db-woo:
   wordpress:
-  db-presta:
-  prestashop:

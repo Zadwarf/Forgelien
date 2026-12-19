@@ -263,9 +263,9 @@ static class ShopifyTests
         else
         {
             var example = ConnectorConfig.Load(Path.Combine(dir.FullName, "src", "Connector.Host", "Config.example.json"));
-            check(example.Companies.Count == 3 && example.Companies[0].Shop.Type == "woocommerce" && example.Companies[1].Shop.Type == "shopify" && example.Companies[2].Shop.Type == "prestashop"
+            check(example.Companies.Count == 2 && example.Companies[0].Shop.Type == "woocommerce" && example.Companies[1].Shop.Type == "shopify"
                   && example.Companies[1].Shop.Settings.GetProperty("ApiVersion").GetString() == "2026-10",
-                  "config : Config.example.json chargeable (Woo + Shopify + PrestaShop)");
+                  "config : Config.example.json chargeable (Woo + Shopify)");
         }
 
         static AdapterContext Ctx(string json) =>

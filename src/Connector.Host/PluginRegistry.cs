@@ -1,5 +1,4 @@
 using Connector.Core;
-using Connectors.PrestaShop;
 using Connectors.Shopify;
 using Connectors.WooCommerce;
 using Sage.Referential;
@@ -21,7 +20,6 @@ internal static class PluginRegistry
     {
         new WooChannelFactory(),
         new ShopifyChannelFactory(),
-        new PrestaShopChannelFactory(),
     };
 
     public static IReferentialFactory Referential(string type) =>
