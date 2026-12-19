@@ -27,6 +27,9 @@ public static class DiagnosticHints
         new("OM-3706", "Sage : Objets métiers", "3706",
             "Les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur ADO « fournisseur introuvable »).",
             "Installez le connecteur sur le serveur Sage ou sur un poste où Sage 100c s'ouvre déjà. Sinon, installez sur ce poste les mêmes pilotes SQL Server que sur le serveur (Programmes et fonctionnalités : « OLE DB Driver », « Native Client »)."),
+        new("OM-SQL", "Sage : Objets métiers", "SQL Server",
+            "Les Objets métiers n'atteignent pas le serveur SQL de Sage (service SQL arrêté, ou nom de serveur enregistré dans le fichier .gcm/.mae incorrect).",
+            "Sur le serveur Sage, ouvrez « Services » et vérifiez que « SQL Server (…) » est démarré (type de démarrage Automatique). Vérifiez ensuite que Sage 100 s'ouvre normalement sur ce poste."),
         new("OM-SSPI", "Sage : Objets métiers", "SSPI",
             "Sage 100c se connecte à SQL Server avec le compte Windows qui exécute le connecteur ; ce compte n'est pas reconnu par le serveur SQL.",
             "En domaine : faites tourner la tâche sous un compte du domaine ayant accès à la base. Hors domaine : créez le même compte local (même nom, même mot de passe) sur ce poste et sur le serveur, ou installez le connecteur sur le serveur Sage."),
@@ -70,6 +73,9 @@ public static class DiagnosticHints
         new("SQL-LOGIN", "Sage : lecture SQL", "Login failed",
             "Le serveur SQL refuse l'identifiant de connexion.",
             "Vérifiez l'utilisateur et le mot de passe SQL, ou choisissez « Authentification Windows » si le compte qui exécute le connecteur a accès à la base."),
+        new("SQL-RESEAU", "Sage : lecture SQL", "error: 40", SqlUnreachableCause, SqlUnreachableFix),
+        new("SQL-RESEAU", "Sage : lecture SQL", "introuvable", SqlUnreachableCause, SqlUnreachableFix),
+        new("SQL-RESEAU", "Sage : données nécessaires", "error: 40", SqlUnreachableCause, SqlUnreachableFix),
         new("SQL-RESEAU", "Sage : lecture SQL", "network",
             "Le serveur SQL n'est pas joignable (nom, instance, pare-feu).",
             "Vérifiez le nom du serveur et de l'instance (par exemple SERVEUR\\SAGE100), que le service « SQL Server Browser » tourne pour une instance nommée et que le port 1433 est ouvert sur le serveur."),
@@ -149,6 +155,9 @@ public static class DiagnosticHints
             "Le programme du connecteur n'a pas pu être lancé ou a échoué.",
             "Vérifiez que SageConnector.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » > Enregistrer)."),
     };
+
+    private const string SqlUnreachableCause = "Le serveur SQL n'est pas joignable : service SQL Server arrêté, ou nom de serveur ou d'instance incorrect.";
+    private const string SqlUnreachableFix = "Sur le serveur Sage, ouvrez « Services » et démarrez « SQL Server (…) » s'il est arrêté. Vérifiez sinon le champ Serveur dans « Mise en service » (par exemple SERVEUR\\SAGE100 pour une instance nommée, avec le service « SQL Server Browser » démarré) et le pare-feu.";
 
     /// <summary>Aide pour un contrôle en erreur ou en avertissement, ou null (contrôle réussi ou inconnu).</summary>
     public static DiagnosticHint? For(DiagnosticResult result)

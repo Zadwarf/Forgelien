@@ -187,6 +187,9 @@
   <p><b>À faire :</b> ressaisissez-le dans « Mise en service » sur ce poste, puis Enregistrer.</p></div>
 
 <h3>Sage : Objets métiers (écriture des commandes)</h3>
+<div class="err-card" id="err-OM-SQL"><span class="code">OM-SQL</span><span class="chk">« Impossible d'ouvrir une connexion à SQL Server »</span>
+  <p><b>Cause :</b> les Objets métiers n'atteignent pas le serveur SQL de Sage : service SQL Server arrêté, ou serveur enregistré dans le fichier .gcm/.mae incorrect.</p>
+  <p><b>À faire :</b> démarrez le service « SQL Server (…) » sur le serveur Sage, puis vérifiez que Sage 100 s'ouvre normalement sur ce poste.</p></div>
 <div class="err-card" id="err-OM-3706"><span class="code">OM-3706</span><span class="chk">Sage : Objets métiers – « Erreur inconnue [3706] »</span>
   <p><b>Cause :</b> les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur « fournisseur introuvable »).</p>
   <p><b>À faire :</b> installez le connecteur sur le serveur Sage ou sur un poste où Sage 100c s'ouvre déjà. Sinon, installez sur ce poste les mêmes pilotes SQL Server que sur le serveur (Programmes et fonctionnalités : « OLE DB Driver », « Native Client »).</p></div>
@@ -221,9 +224,9 @@
 <div class="err-card" id="err-SQL-LOGIN"><span class="code">SQL-LOGIN</span><span class="chk">« Login failed »</span>
   <p><b>Cause :</b> le serveur SQL refuse l'identifiant.</p>
   <p><b>À faire :</b> vérifiez l'utilisateur et le mot de passe SQL, ou laissez l'identifiant vide (authentification Windows) si le compte d'exécution a accès à la base.</p></div>
-<div class="err-card" id="err-SQL-RESEAU"><span class="code">SQL-RESEAU</span><span class="chk">serveur introuvable, erreur réseau</span>
-  <p><b>Cause :</b> le serveur SQL n'est pas joignable.</p>
-  <p><b>À faire :</b> vérifiez le nom du serveur et de l'instance, que « SQL Server Browser » tourne pour une instance nommée, et que le pare-feu du serveur laisse passer SQL Server (port 1433 par défaut).</p></div>
+<div class="err-card" id="err-SQL-RESEAU"><span class="code">SQL-RESEAU</span><span class="chk">serveur introuvable, erreur 40, erreur réseau</span>
+  <p><b>Cause :</b> le serveur SQL n'est pas joignable : service SQL Server arrêté (après un redémarrage par exemple), nom du serveur ou de l'instance incorrect, pare-feu.</p>
+  <p><b>À faire :</b> sur le serveur Sage, ouvrez « Services » et démarrez « SQL Server (…) » s'il est arrêté (mettez-le en démarrage Automatique). Sinon, vérifiez le champ Serveur (ex. SERVEUR\SAGE100 pour une instance nommée, avec « SQL Server Browser » démarré) et le pare-feu (port 1433 par défaut).</p></div>
 <div class="err-card" id="err-SQL-CERT"><span class="code">SQL-CERT</span><span class="chk">certificat non approuvé</span>
   <p><b>Cause :</b> le certificat du serveur SQL n'est pas reconnu.</p>
   <p><b>À faire :</b> « Mise en service » ajoute <code>TrustServerCertificate=True</code> automatiquement ; pour une chaîne saisie à la main, ajoutez-le, ou installez un certificat reconnu sur le serveur.</p></div>

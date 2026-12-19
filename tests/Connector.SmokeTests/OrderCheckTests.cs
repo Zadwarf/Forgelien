@@ -120,3 +120,16 @@ static class SecretTests
         finally { File.Delete(path); }
     }
 }
+
+static class SqlUnreachableHintTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var sql = new Connector.Core.DiagnosticResult("Sage : lecture SQL", Connector.Core.DiagnosticStatus.Error,
+            "SqlException : Le serveur est introuvable ou n'est pas accessible. (provider: Fournisseur de canaux nommés, error: 40 - Impossible d'ouvrir une connexion à SQL Server)");
+        check(Connector.Core.DiagnosticHints.For(sql)?.Code == "SQL-RESEAU", "aides : SQL injoignable (erreur 40, message français) → SQL-RESEAU");
+        var om = new Connector.Core.DiagnosticResult("Sage : Objets métiers", Connector.Core.DiagnosticStatus.Error,
+            "COMException : Fournisseur de canaux nommés : Impossible d'ouvrir une connexion à SQL Server [2]. Le serveur est introuvable");
+        check(Connector.Core.DiagnosticHints.For(om)?.Code == "OM-SQL", "aides : Objets métiers sans SQL → OM-SQL (et non OM-FICHIER)");
+    }
+}
