@@ -256,7 +256,7 @@ public sealed class SetupViewModel : ObservableObject
         var company = _main.SelectedCompany;
         if (editor is null || company is null) return;
         var answer = System.Windows.MessageBox.Show($"Retirer la société « {company} » de la configuration ?\n(Ses données de suivi restent dans le dossier data.)",
-            "SageConnector", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            "Forgelien", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
         if (answer != System.Windows.MessageBoxResult.Yes) return;
 
         editor.RemoveCompany(company);

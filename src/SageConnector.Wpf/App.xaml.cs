@@ -23,7 +23,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "SageConnector", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Forgelien", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

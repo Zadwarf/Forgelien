@@ -112,7 +112,7 @@ public sealed class DiagnosticViewModel : ObservableObject
     {
         var guide = Path.Combine(AppContext.BaseDirectory, "docs", "Guide.html");
         if (!File.Exists(guide)) guide = Path.Combine(AppContext.BaseDirectory, "..", "docs", "Guide.html");
-        if (!File.Exists(guide)) { System.Windows.MessageBox.Show("Guide introuvable : " + guide, "SageConnector"); return; }
+        if (!File.Exists(guide)) { System.Windows.MessageBox.Show("Guide introuvable : " + guide, "Forgelien"); return; }
         var uri = new Uri(Path.GetFullPath(guide)).AbsoluteUri + (anchor is null ? "" : "#" + anchor);
         Process.Start(new ProcessStartInfo("explorer.exe", "\"" + uri + "\"") { UseShellExecute = true });
     }

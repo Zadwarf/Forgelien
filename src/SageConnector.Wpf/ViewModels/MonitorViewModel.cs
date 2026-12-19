@@ -170,7 +170,7 @@ public sealed class MonitorViewModel : ObservableObject
         {
             var answer = MessageBox.Show(
                 $"Lancer maintenant un passage réel pour « {company} » ?\nLes commandes seront créées dans Sage.",
-                "SageConnector", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                "Forgelien", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
         }
 

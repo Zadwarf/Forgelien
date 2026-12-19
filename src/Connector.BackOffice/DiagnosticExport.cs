@@ -24,7 +24,7 @@ public static class DiagnosticExport
     public static string ToText(Context ctx, IReadOnlyList<DiagnosticResult> results)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"SageConnector – diagnostic de la société {ctx.Company}");
+        sb.AppendLine($"Forgelien – diagnostic de la société {ctx.Company}");
         sb.AppendLine($"Date : {ctx.Local:dd/MM/yyyy HH:mm}   Poste : {ctx.Machine}   Compte : {ctx.User}   Version : {ctx.Version}");
         sb.AppendLine(Summary(results));
         sb.AppendLine(new string('-', 100));
@@ -57,7 +57,7 @@ public static class DiagnosticExport
         sb.Append("""
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SageConnector – diagnostic</title>
+<title>Forgelien – diagnostic</title>
 <style>
   body { font-family: "Segoe UI", system-ui, sans-serif; margin: 24px; color: #1f2328; background: #f6f7f9; }
   h1 { font-size: 22px; margin: 0 0 4px; } .meta { color: #5b6470; font-size: 13px; margin-bottom: 6px; }
@@ -71,8 +71,9 @@ public static class DiagnosticExport
   .err .hint { background: #fdecec; } .hint b { display: inline-block; min-width: 105px; } code { font-size: 12px; }
 </style></head><body>
 """);
+        sb.Append(Brand.HtmlHeader());
         sb.Append($"<h1>Diagnostic – {H(ctx.Company)}</h1>");
-        sb.Append($"<div class=\"meta\">{ctx.Local:dd/MM/yyyy HH:mm} · poste {H(ctx.Machine)} · compte {H(ctx.User)} · SageConnector {H(ctx.Version)}</div>");
+        sb.Append($"<div class=\"meta\">{ctx.Local:dd/MM/yyyy HH:mm} · poste {H(ctx.Machine)} · compte {H(ctx.User)} · Forgelien {H(ctx.Version)}</div>");
         sb.Append($"<div class=\"sum\">{H(Summary(results))}</div>");
         foreach (var r in results.OrderBy(r => r.Status == DiagnosticStatus.Error ? 0 : r.Status == DiagnosticStatus.Warning ? 1 : 2))
         {

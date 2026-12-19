@@ -10,6 +10,9 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>SageConnector.Wpf</RootNamespace>
     <AssemblyName>SageConnectorAdmin</AssemblyName>
+    <ApplicationIcon>..\..\assets\brand\forgelien.ico</ApplicationIcon>
+    <Product>Forgelien</Product>
+    <Company>Nain Dépendant</Company>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +23,10 @@
     <None Update="BackOffice.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\brand\forgelien.ico" Link="forgelien.ico" />
   </ItemGroup>
 
   <ItemGroup>

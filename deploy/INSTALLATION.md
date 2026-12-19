@@ -1,4 +1,4 @@
-# Installer SageConnector chez un client
+# Installer Forgelien chez un client
 
 ## Prérequis sur le poste qui exécute le connecteur
 
@@ -12,8 +12,8 @@
 
 ## Installation (5 minutes)
 
-1. Lancer **`SageConnector-Setup-<version>.exe`** (droits administrateur demandés) et suivre l'assistant :
-   dossier (`C:\SageConnector`), fichier de licence (facultatif), compte Windows de la synchronisation et son mot de passe,
+1. Lancer **`Forgelien-Setup-<version>.exe`** (droits administrateur demandés) et suivre l'assistant :
+   dossier (`C:\Forgelien`), fichier de licence (facultatif), compte Windows de la synchronisation et son mot de passe,
    fréquence en minutes. La tâche planifiée **SageConnector** est créée désactivée.
 2. À la fin, l'administration s'ouvre sur l'onglet **Mise en service** :
    1. **Licence** : importer le fichier `.lic` s'il n'a pas été donné à l'assistant ;
@@ -29,7 +29,7 @@ Options en ligne de commande :
 `Install-SageConnector.ps1 -InstallDir C:\SageConnector -LicenseFile D:\CLIENT-001.lic -IntervalMinutes 10 -TaskUser PC\compte`
 
 En cas d'échec de la création de la tâche (mot de passe erroné le plus souvent), le détail est dans
-`C:\SageConnector\install.log` ; relancer l'installeur.
+`C:\Forgelien\install.log` (dossier choisi dans l'assistant) ; relancer l'installeur.
 
 ## Mise à jour
 
@@ -38,7 +38,7 @@ Relancer l'installeur (ou `Installer.cmd`) avec la nouvelle version : `Config.js
 
 ## Désinstallation
 
-Installé avec le `.exe` : **Paramètres > Applications > SageConnector > Désinstaller** (retire la tâche et le programme,
+Installé avec le `.exe` : **Paramètres > Applications > Forgelien > Désinstaller** (retire la tâche et le programme,
 garde configuration, licence et données). Installé avec le zip :
 `C:\SageConnector\Uninstall-SageConnector.ps1` retire la tâche et le raccourci. `-RemoveFiles` supprime le programme en
 gardant configuration, licence et données ; `-RemoveFiles -RemoveData` supprime tout.

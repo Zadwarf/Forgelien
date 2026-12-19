@@ -133,7 +133,7 @@ public sealed class CheckViewModel : ObservableObject
         var dialog = new SaveFileDialog
         {
             Title = csv ? "Exporter les commandes (CSV)" : "Récapitulatif HTML",
-            FileName = $"SageConnector-{_report.Company}-{stamp}{(csv ? ".csv" : ".html")}",
+            FileName = $"Forgelien-{_report.Company}-{stamp}{(csv ? ".csv" : ".html")}",
             Filter = csv ? "Fichier CSV (*.csv)|*.csv" : "Page HTML (*.html)|*.html"
         };
         if (dialog.ShowDialog() != true) return;

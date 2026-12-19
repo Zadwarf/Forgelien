@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SageConnector – Guide d'installation et d'utilisation</title>
+<title>Forgelien – Guide d'installation et d'utilisation</title>
 <style>
   :root { --accent: #1d5fa8; --ok: #1f8f4e; --wait: #e08a00; --err: #c62828; --muted: #5b6470; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <nav>
-  <h2>SageConnector</h2>
+  <h2>Forgelien</h2>
   <a href="#presentation">Présentation</a>
   <a href="#prerequis">Prérequis</a>
   <a href="#installation">Installation</a>
@@ -61,17 +61,17 @@
 </nav>
 
 <main>
-<h1>SageConnector</h1>
-<p class="lead">Guide d'installation, de configuration et de dépannage – Sage 100c et WooCommerce ou Shopify.</p>
+<div style="display:flex;align-items:center;gap:16px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="72" height="72"> <defs> <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#343A44"/><stop offset="1" stop-color="#1C1F25"/> </linearGradient> <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#E2591E"/> </linearGradient> </defs> <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/> <g fill="none" stroke="#FFF1DC" stroke-width="15" stroke-linecap="round"> <rect x="58" y="44" width="84" height="54" rx="27"/> <rect x="114" y="44" width="84" height="54" rx="27"/> </g> <path fill="url(#metal)" d="M30 118 H198 Q224 118 226 136 V146 H182 Q164 152 162 170 V180 H184 Q196 180 196 192 V210 H60 V192 Q60 180 72 180 H94 V170 Q92 152 74 146 H68 Q40 144 30 118 Z"/> <g fill="#FFB547"> <circle cx="214" cy="56" r="7"/><circle cx="226" cy="86" r="5"/><circle cx="198" cy="30" r="4"/> </g></svg><div><h1 style="margin:0">Forge<span style="color:#E2591E">lien</span></h1><div style="color:#5B6470">pour Sage 100 · Nain Dépendant</div></div></div>
+<p class="lead" style="margin-top:10px">Guide d'installation, de configuration et de dépannage – Sage 100c et WooCommerce ou Shopify.</p>
 
 <h2 id="presentation">Présentation</h2>
-<p>SageConnector relie une société <b>Sage 100c</b> (Gestion commerciale) à une boutique en ligne <b>WooCommerce</b> ou <b>Shopify</b>. Il tourne sur un poste Windows, en tâche planifiée, et à chaque passage :</p>
+<p>Forgelien relie une société <b>Sage 100c</b> (Gestion commerciale) à une boutique en ligne <b>WooCommerce</b> ou <b>Shopify</b>. Il tourne sur un poste Windows, en tâche planifiée, et à chaque passage :</p>
 <ul>
   <li>publie les <b>articles</b> Sage (désignation, prix, stock, poids) vers la boutique ;</li>
   <li>importe les <b>commandes</b> web dans Sage (bon de commande par défaut), avec le numéro de commande web dans la zone <code>DO_NoWeb</code> de la pièce : une commande n'est jamais créée deux fois ;</li>
   <li>en option : envoie les <b>clients</b>, enregistre les <b>règlements</b> et envoie les <b>factures</b> par e-mail.</li>
 </ul>
-<p>Le programme <b>SageConnectorAdmin</b> (raccourci « SageConnector – Administration ») sert à tout régler et à surveiller : aucune modification de fichier n'est nécessaire.</p>
+<p>Le programme <b>SageConnectorAdmin</b> (raccourci « Forgelien – Administration ») sert à tout régler et à surveiller : aucune modification de fichier n'est nécessaire.</p>
 
 <h2 id="prerequis">Prérequis</h2>
 <table>
@@ -86,12 +86,12 @@
 
 <h2 id="installation">Installation</h2>
 <ol>
-  <li>Lancez <code>SageConnector-Setup-&lt;version&gt;.exe</code> en administrateur.</li>
-  <li>Suivez l'assistant : dossier d'installation (<code>C:\SageConnector</code> par défaut), fichier de licence (facultatif à ce stade), puis, si vous cochez la synchronisation automatique, le compte Windows qui l'exécutera, son mot de passe et la fréquence en minutes.</li>
+  <li>Lancez <code>Forgelien-Setup-&lt;version&gt;.exe</code> en administrateur.</li>
+  <li>Suivez l'assistant : dossier d'installation (<code>C:\Forgelien</code> par défaut), fichier de licence (facultatif à ce stade), puis, si vous cochez la synchronisation automatique, le compte Windows qui l'exécutera, son mot de passe et la fréquence en minutes.</li>
   <li>La tâche planifiée <b>SageConnector</b> est créée <b>désactivée</b> : rien ne se passe tant que vous ne l'avez pas activée dans « Mise en service ».</li>
   <li>À la fin, l'administration s'ouvre sur l'onglet <b>Mise en service</b>.</li>
 </ol>
-<div class="box warn">Si la création de la tâche échoue (mot de passe erroné le plus souvent), le détail est dans <code>C:\SageConnector\install.log</code>. Relancez l'installeur ou activez la tâche plus tard depuis « Mise en service ».</div>
+<div class="box warn">Si la création de la tâche échoue (mot de passe erroné le plus souvent), le détail est dans <code>C:\Forgelien\install.log</code>. Relancez l'installeur ou activez la tâche plus tard depuis « Mise en service ».</div>
 
 <h2 id="mise-en-service">Mise en service</h2>
 <p>L'onglet <b>Mise en service</b> se remplit de haut en bas.</p>
@@ -304,7 +304,7 @@
 
 <h2 id="maj">Mise à jour et désinstallation</h2>
 <p><b>Mise à jour</b> : relancez l'installeur de la nouvelle version. La configuration, la licence et le dossier <code>data</code> (journal, correspondances, file de réessai) sont conservés.</p>
-<p><b>Désinstallation</b> : Paramètres &gt; Applications &gt; SageConnector &gt; Désinstaller. La tâche et le programme sont retirés ; configuration, licence et données sont gardées.</p>
+<p><b>Désinstallation</b> : Paramètres &gt; Applications &gt; Forgelien &gt; Désinstaller. La tâche et le programme sont retirés ; configuration, licence et données sont gardées.</p>
 
 <h2 id="fichiers">Fichiers et réglages avancés</h2>
 <table>

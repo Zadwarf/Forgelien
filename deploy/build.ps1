@@ -7,7 +7,7 @@
   2. Publie SageConnector.exe et SageConnectorAdmin.exe en « autonome » (runtime .NET inclus, rien à installer chez le client),
      en 32 bits comme les Objets métiers Sage.
   3. Ajoute les scripts d'installation et produit deploy\out\SageConnector-<version>.zip.
-  4. Si Inno Setup 6 est installé, produit aussi deploy\out\SageConnector-Setup-<version>.exe.
+  4. Si Inno Setup 6 est installé, produit aussi deploy\out\Forgelien-Setup-<version>.exe.
 
   Ne contient jamais : l'outil de licences (LicenseTool), la clé privée, ni aucun Config.json réel.
 

@@ -7,6 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Connector.Host</RootNamespace>
     <AssemblyName>SageConnector</AssemblyName>
+    <ApplicationIcon>..\..\assets\brand\forgelien.ico</ApplicationIcon>
+    <Product>Forgelien</Product>
+    <Company>Nain Dépendant</Company>
 
     <!-- Même bitness que les Objets métiers (voir Sage.ObjetsMetiers.csproj). -->
     <PlatformTarget>x86</PlatformTarget>

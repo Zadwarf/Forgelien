@@ -133,7 +133,7 @@ public static class OrderCheckService
         sb.Append("""
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SageConnector – contrôle des flux</title>
+<title>Forgelien – contrôle des flux</title>
 <style>
   body { font-family: "Segoe UI", system-ui, sans-serif; margin: 24px; color: #1f2328; background: #f6f7f9; }
   h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5b6470; margin-bottom: 20px; }
@@ -151,6 +151,7 @@ public static class OrderCheckService
   .legend { font-size: 12px; color: #5b6470; margin: -14px 0 18px; }
 </style></head><body>
 """);
+        sb.Append(Brand.HtmlHeader());
         sb.Append($"<h1>Contrôle des flux – {H(report.Company)}</h1>");
         sb.Append($"<div class=\"sub\">Période du {report.FromUtc.ToLocalTime():dd/MM/yyyy HH:mm} au {report.GeneratedUtc.ToLocalTime():dd/MM/yyyy HH:mm}</div>");
         sb.Append("<div class=\"blocks\">");

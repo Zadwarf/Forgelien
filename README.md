@@ -1,4 +1,10 @@
-# SageConnector : connecteur référentiel (Sage 100c) / boutiques (WooCommerce, Shopify, ...)
+<p><img src="assets/brand/png/forgelien-logo.png" alt="Forgelien – pour Sage 100" width="360"></p>
+
+# Forgelien : connecteur Sage 100c / boutiques (WooCommerce, Shopify, ...)
+
+Forgelien est édité par Nain Dépendant (micro-entreprise). Le code et les exécutables gardent leurs noms techniques
+(`SageConnector.exe`, `SageConnectorAdmin.exe`, espaces de noms `Connector.*`) ; seul le nom affiché change.
+Les images de la marque sont dans `assets/brand` (`build-brand.ps1` les régénère à partir des SVG).
 
 Trois flux, pilotés par `Config.json`, une base SQLite par société pour l'idempotence et le journal.
 Le référentiel (Sage) et chaque boutique sont des **plugins** : un projet chacun, assemblés par la configuration.

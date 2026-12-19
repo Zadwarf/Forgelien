@@ -41,7 +41,7 @@ public sealed class RelayCommand(Func<object?, Task> execute, Func<object?, bool
         catch (Exception ex)
         {
             // Une erreur d'une commande s'affiche, elle ne ferme pas l'application.
-            System.Windows.MessageBox.Show(ex.Message, "SageConnector", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(ex.Message, "Forgelien", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
         finally
         {

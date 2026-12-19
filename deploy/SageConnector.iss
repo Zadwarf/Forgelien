@@ -1,4 +1,4 @@
-; Installeur .exe (Inno Setup 6), compilé par deploy\build.ps1 si Inno Setup est installé.
+﻿; Installeur .exe (Inno Setup 6), compilé par deploy\build.ps1 si Inno Setup est installé.
 ; Assistant : dossier, licence, compte Windows de la synchronisation, fréquence. Il copie les fichiers, crée le raccourci
 ; et un désinstalleur, puis lance Install-SageConnector.ps1 -FilesInstalled pour la configuration vierge, les droits du
 ; dossier et la tâche planifiée (créée désactivée). La suite se fait dans l'administration, onglet « Mise en service ».
@@ -12,24 +12,29 @@
 
 [Setup]
 AppId={{6A2E1C5B-3F4D-4B8E-9C1A-5D7E2F8B9A10}
-AppName=SageConnector
+AppName=Forgelien
 AppVersion={#AppVersion}
-AppVerName=SageConnector {#AppVersion}
-AppPublisher=SageConnector
+AppVerName=Forgelien {#AppVersion}
+AppPublisher=Nain Dépendant
 ; Hors de Program Files : le connecteur écrit sa configuration et ses données dans son dossier.
-DefaultDirName=C:\SageConnector
+DefaultDirName=C:\Forgelien
 DisableDirPage=no
 DisableProgramGroupPage=yes
 UsePreviousAppDir=yes
-OutputBaseFilename=SageConnector-Setup-{#AppVersion}
+OutputBaseFilename=Forgelien-Setup-{#AppVersion}
 PrivilegesRequired=admin
 ArchitecturesAllowed=x86compatible
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayName=SageConnector
+UninstallDisplayName=Forgelien
 UninstallDisplayIcon={app}\SageConnectorAdmin.exe
 SetupLogging=yes
+SetupIconFile=..\assets\brand\forgelien.ico
+WizardImageFile=..\assets\brand\wizard-large.bmp
+WizardSmallImageFile=..\assets\brand\wizard-small.bmp
+VersionInfoProductName=Forgelien
+VersionInfoCompany=Nain Dépendant
 
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
@@ -47,9 +52,9 @@ Source: "{#SourceDir}\BackOffice.json"; DestDir: "{app}"; Flags: onlyifdoesntexi
 Name: "{app}\data"
 
 [Icons]
-Name: "{autoprograms}\SageConnector - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\SageConnector - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{autoprograms}\SageConnector - Guide d'utilisation"; Filename: "{app}\docs\Guide.html"
+Name: "{autoprograms}\Forgelien - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Forgelien - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\Forgelien - Guide d'utilisation"; Filename: "{app}\docs\Guide.html"
 
 [Run]
 Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Description: "Ouvrir l'administration (Mise en service)"; \
@@ -76,7 +81,7 @@ begin
   LicensePage := CreateInputFilePage(wpSelectDir,
     'Licence', 'Fichier de licence fourni avec votre abonnement',
     'Sélectionnez le fichier .lic. Vous pouvez aussi l''importer plus tard depuis l''administration (onglet « Mise en service »).');
-  LicensePage.Add('Fichier de licence (facultatif) :', 'Licence SageConnector (*.lic)|*.lic|Tous les fichiers|*.*', '.lic');
+  LicensePage.Add('Fichier de licence (facultatif) :', 'Licence Forgelien (*.lic)|*.lic|Tous les fichiers|*.*', '.lic');
 
   OptionsPage := CreateInputOptionPage(LicensePage.ID,
     'Synchronisation automatique', 'Faut-il préparer la tâche planifiée ?',
@@ -178,7 +183,7 @@ begin
   else
     Params := Params + ' -NoTask';
 
-  WizardForm.StatusLabel.Caption := 'Configuration de SageConnector et de la tâche planifiée...';
+  WizardForm.StatusLabel.Caption := 'Configuration de Forgelien et de la tâche planifiée...';
   // Sortie du script dans install.log (sans le mot de passe) pour le support.
   if not Exec(ExpandConstant('{cmd}'), '/C "powershell.exe ' + Params + ' > ' + Quote(ExpandConstant('{app}\install.log')) + ' 2>&1"',
               ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
