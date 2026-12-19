@@ -42,6 +42,9 @@ public interface IReferentialLookup
     /// </summary>
     Task<string?> FindCustomerNumberBySiretAsync(string siret, CancellationToken ct);
 
+    /// <summary>Numéro du client dont le numéro de TVA intracommunautaire (sans espaces, casse ignorée) correspond, ou null.</summary>
+    Task<string?> FindCustomerNumberByVatAsync(string vatNumber, CancellationToken ct) => Task.FromResult<string?>(null);
+
     /// <summary>Total TTC (DO_TotalTTC) d'une pièce de vente, lu après création pour contrôler les totaux.</summary>
     Task<decimal?> GetDocumentTotalInclTaxAsync(string documentNumber, CancellationToken ct);
 }

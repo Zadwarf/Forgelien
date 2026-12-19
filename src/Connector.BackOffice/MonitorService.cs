@@ -26,6 +26,11 @@ public sealed class MonitorService
 
     public string Company { get; }
 
+    /// <summary>Même valeurs que OrderImportFlow (CustomerDecisionEntity, CreateCustomerDecision, IgnoreDecision).</summary>
+    public const string CustomerDecisionEntity = "customer-decision";
+    public const string CreateCustomerDecision = "*CREER*";
+    public const string IgnoreDecision = "*IGNORER*";
+
     public MonitorService(string storeDirectory, string company)
     {
         Company = company;
@@ -63,6 +68,18 @@ public sealed class MonitorService
 
     /// <summary>La commande sera reprise au prochain passage, sans attendre son délai.</summary>
     public Task RetryNowAsync(RetryEntry entry, CancellationToken ct) => _store.RetryNowAsync(entry.Platform, entry.Flow, entry.Key, ct);
+
+    /// <summary>
+    /// Décision pour une commande en attente faute de client connu : un numéro client Sage existant (rattachement),
+    /// « créer » ou « ignorer ». Prise en compte au prochain passage, qui reprend la commande aussitôt.
+    /// </summary>
+    public async Task SetCustomerDecisionAsync(RetryEntry entry, string decision, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(decision)) throw new ArgumentException("Indiquez le numéro du client Sage.");
+        await _store.SaveAsync(new MapEntry(entry.Platform, CustomerDecisionEntity,
+            entry.Key, entry.Key, decision.Trim().ToUpperInvariant(), DateTime.UtcNow), ct);
+        await _store.RetryNowAsync(entry.Platform, entry.Flow, entry.Key, ct);
+    }
 
     /// <summary>Vrai si un passage est en cours pour cette société (le fichier de verrou est tenu ouvert par l'exécutable).</summary>
     public bool IsRunning()

@@ -60,7 +60,7 @@ public sealed class SageSetupCheck(
         if (!orders.Enabled) return results;
 
         // ---- Client des commandes web
-        if (orders.ClientMode == "Unique")
+        if (orders.ClientMode == "Unique" || orders.GuestsOnWebCustomer)
         {
             var customer = await cn.QueryFirstOrDefaultAsync<CustomerRow>(new CommandDefinition(
                 "SELECT TOP 1 CT_Num, CT_Intitule, CAST(CT_Sommeil AS int) AS CT_Sommeil FROM F_COMPTET WHERE CT_Type = 0 AND CT_Num = @num",
@@ -73,16 +73,27 @@ public sealed class SageSetupCheck(
             else
                 Add("client des commandes web", DiagnosticStatus.Ok, $"{customer.CT_Num} – {customer.CT_Intitule?.Trim()}");
         }
-        else if (orders.CreateCustomerIfMissing)
+        if (orders.ClientMode == "ParAcheteur" && !orders.CreateCustomerIfMissing)
+            Add("clients particuliers", DiagnosticStatus.Ok, "un client Sage par compte boutique, retrouvé par son e-mail ; un inconnu est mis en attente de contrôle");
+
+        if ((orders.ClientMode == "ParAcheteur" && orders.CreateCustomerIfMissing) || (orders.B2B.Enabled && orders.B2B.CreateCustomerIfMissing))
         {
             var account = await cn.QueryFirstOrDefaultAsync<string>(new CommandDefinition(
                 "SELECT TOP 1 CG_Num FROM F_COMPTEG WHERE CG_Num = @num", new { num = orders.CompteCollectif.Trim() }, cancellationToken: ct));
             Add("compte collectif des nouveaux clients", account is null ? DiagnosticStatus.Error : DiagnosticStatus.Ok, account is null
                 ? $"le compte général « {orders.CompteCollectif} » n'existe pas (réglage Orders.CompteCollectif)."
-                : $"compte {account.Trim()} trouvé ; les nouveaux clients seront numérotés {orders.CustomerNumberPrefix}…");
+                : $"compte {account.Trim()} trouvé ; nouveaux particuliers {orders.CustomerNumberPrefix}…, professionnels {orders.B2B.CustomerNumberPrefix}…");
         }
-        else
-            Add("client des commandes web", DiagnosticStatus.Ok, "un client Sage par acheteur, retrouvé par son e-mail (sans création automatique)");
+
+        // ---- Souche des pièces web
+        if (!string.IsNullOrWhiteSpace(orders.Souche))
+        {
+            var souche = await cn.QueryFirstOrDefaultAsync<string>(new CommandDefinition(
+                "SELECT TOP 1 S_Intitule FROM P_SOUCHEVENTE WHERE LTRIM(RTRIM(S_Intitule)) = @name", new { name = orders.Souche.Trim() }, cancellationToken: ct));
+            Add("souche des pièces web", souche is null ? DiagnosticStatus.Error : DiagnosticStatus.Ok, souche is null
+                ? $"la souche « {orders.Souche} » n'existe pas (Sage : Paramètres société > Gestion commerciale > Souches)."
+                : $"souche « {souche.Trim()} » trouvée");
+        }
 
         // ---- Articles de port et de frais
         await CheckArticle(cn, "article des frais de port", orders.ShippingArticleRef, "Orders.ShippingArticleRef",

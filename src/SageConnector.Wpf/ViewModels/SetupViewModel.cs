@@ -30,6 +30,8 @@ public sealed class SetupViewModel : ObservableObject
     private string _maePath = "", _gcmPath = "", _sageUser = "", _sagePassword = "";
     private string _shopType = "", _shopUrl = "", _shopKey = "", _shopSecret = "";
     private string _webCustomer = "", _shippingArticle = "";
+    private string _clientMode = "", _b2bDetection = "", _souche = "";
+    private bool _guestsOnWeb, _createConsumers, _b2bEnabled, _createBusinesses;
     private bool _sqlIsReference;
 
     public SetupViewModel(MainViewModel main)
@@ -91,6 +93,21 @@ public sealed class SetupViewModel : ObservableObject
     public string WebCustomer { get => _webCustomer; set => Set(ref _webCustomer, value); }
     public string ShippingArticle { get => _shippingArticle; set => Set(ref _shippingArticle, value); }
 
+    public string[] ClientModes { get; } = { GenericMode, PerAccountMode };
+    public string[] B2BDetections { get; } = { "SIRET", "SIRET ou n° de TVA", "SIRET, n° de TVA ou raison sociale" };
+    private const string GenericMode = "Client générique (un seul client Sage)";
+    private const string PerAccountMode = "Un client Sage par compte boutique";
+    public string ClientMode { get => _clientMode; set { Set(ref _clientMode, value); Raise(nameof(IsPerAccount)); } }
+    public bool IsPerAccount => ClientMode == PerAccountMode;
+    public bool GuestsOnWeb { get => _guestsOnWeb; set => Set(ref _guestsOnWeb, value); }
+    public bool CreateConsumers { get => _createConsumers; set => Set(ref _createConsumers, value); }
+    public bool B2BEnabled { get => _b2bEnabled; set => Set(ref _b2bEnabled, value); }
+    public string B2BDetection { get => _b2bDetection; set => Set(ref _b2bDetection, value); }
+    public bool CreateBusinesses { get => _createBusinesses; set => Set(ref _createBusinesses, value); }
+    public string Souche { get => _souche; set => Set(ref _souche, value); }
+
+    private static readonly string[] DetectionValues = { "Siret", "SiretOuTva", "SiretTvaOuSociete" };
+
     public bool IsShopify => string.Equals(ShopType, "shopify", StringComparison.OrdinalIgnoreCase);
     public string ShopUrlLabel => IsShopify ? "Domaine (xxx.myshopify.com)" : "Adresse du site";
     public string ShopKeyLabel => IsShopify ? "Jeton d'accès Admin API" : "Clé client (ck_...)";
@@ -148,6 +165,15 @@ public sealed class SetupViewModel : ObservableObject
 
         WebCustomer = editor.GetValue(company, ConfigEditor.Orders, "WebCustomerNumber");
         ShippingArticle = editor.GetValue(company, ConfigEditor.Orders, "ShippingArticleRef");
+        string O(string key) => editor.GetValue(company, ConfigEditor.Orders, key);
+        ClientMode = O("ClientMode") == "ParAcheteur" ? PerAccountMode : GenericMode;
+        GuestsOnWeb = O("GuestsOnWebCustomer") == "true";
+        CreateConsumers = O("CreateCustomerIfMissing") == "true";
+        B2BEnabled = O("B2B.Enabled") == "true";
+        var detection = Array.IndexOf(DetectionValues, O("B2B.Detection"));
+        B2BDetection = B2BDetections[detection < 0 ? 0 : detection];
+        CreateBusinesses = O("B2B.CreateCustomerIfMissing") == "true";
+        Souche = O("Souche");
         RefreshCommands();
     }
 
@@ -293,6 +319,14 @@ public sealed class SetupViewModel : ObservableObject
 
         editor.SetSetting(company, ConfigEditor.Orders, "WebCustomerNumber", WebCustomer.Trim());
         editor.SetSetting(company, ConfigEditor.Orders, "ShippingArticleRef", ShippingArticle.Trim());
+        void O(string key, string value) => editor.SetSetting(company, ConfigEditor.Orders, key, value);
+        O("ClientMode", IsPerAccount ? "ParAcheteur" : "Unique");
+        O("GuestsOnWebCustomer", GuestsOnWeb ? "true" : "false");
+        O("CreateCustomerIfMissing", CreateConsumers ? "true" : "false");
+        O("B2B.Enabled", B2BEnabled ? "true" : "false");
+        O("B2B.Detection", DetectionValues[Math.Max(0, Array.IndexOf(B2BDetections, B2BDetection))]);
+        O("B2B.CreateCustomerIfMissing", CreateBusinesses ? "true" : "false");
+        O("Souche", Souche.Trim());
 
         if (!Write(editor)) return false;
         _main.Reload();

@@ -70,7 +70,12 @@ public sealed class ConnectorConfig
                 if (c.Orders.Retry.ActionRequiredAfterAttempts < 1)
                     errors.Add($"{n} : Orders.Retry.ActionRequiredAfterAttempts doit être ≥ 1.");
 
+                if (mode == "ParAcheteur" && c.Orders.GuestsOnWebCustomer && string.IsNullOrWhiteSpace(c.Orders.WebCustomerNumber))
+                    errors.Add($"{n} : Orders.WebCustomerNumber est obligatoire avec GuestsOnWebCustomer (client des commandes sans compte).");
+
                 var b2b = c.Orders.B2B;
+                if (b2b.Detection is not ("Siret" or "SiretOuTva" or "SiretTvaOuSociete"))
+                    errors.Add($"{n} : Orders.B2B.Detection doit valoir Siret, SiretOuTva ou SiretTvaOuSociete.");
                 if (b2b.Enabled && b2b.DocumentType is not null
                     && b2b.DocumentType is not ("Commande" or "PrepaLivraison" or "Livraison" or "Facture"))
                     errors.Add($"{n} : Orders.B2B.DocumentType doit valoir Commande, PrepaLivraison, Livraison ou Facture.");
@@ -251,6 +256,32 @@ public sealed class B2BOrderConfig
     /// que la facture Sage a été réglée.
     /// </summary>
     public bool TrackSettlement { get; set; } = true;
+
+    /// <summary>
+    /// Ce qui fait d'une commande une commande de professionnel : "Siret" (défaut, SIRET valide), "SiretOuTva" (SIRET ou
+    /// numéro de TVA intracommunautaire) ou "SiretTvaOuSociete" (l'un des deux, ou une raison sociale dans l'adresse de facturation).
+    /// </summary>
+    public string Detection { get; set; } = "Siret";
+
+    /// <summary>
+    /// Crée le client professionnel dans Sage quand ni son SIRET ni son numéro de TVA n'y sont trouvés. Désactivé par défaut :
+    /// la commande est alors rejetée pour contrôle (la fiche d'un client en compte appartient à Sage).
+    /// </summary>
+    public bool CreateCustomerIfMissing { get; set; }
+
+    /// <summary>Préfixe du numéro des clients professionnels créés (suivi de l'identifiant du compte boutique).</summary>
+    public string CustomerNumberPrefix { get; set; } = "P";
+
+    /// <summary>Catégorie tarifaire Sage (intitulé) des professionnels créés, par exemple une catégorie en prix HT.</summary>
+    public string CatTarif { get; set; } = "";
+
+    /// <summary>
+    /// Catégories comptables Sage (intitulés) des professionnels créés, selon le pays de facturation : France ; Union européenne
+    /// avec numéro de TVA (autoliquidation) ; hors Union européenne (export). Vide = valeur par défaut de Sage.
+    /// </summary>
+    public string CatComptaFrance { get; set; } = "";
+    public string CatComptaUe { get; set; } = "";
+    public string CatComptaExport { get; set; } = "";
 }
 
 public sealed class PaymentMapping
@@ -352,6 +383,21 @@ public sealed class OrderFlowConfig
 
     public string CustomerNumberPrefix { get; set; } = "W";
     public string CompteCollectif { get; set; } = "411000";
+
+    /// <summary>
+    /// Mode ParAcheteur : une commande passée sans compte boutique (invité), et dont l'e-mail n'est pas connu de Sage, va sur
+    /// WebCustomerNumber au lieu de créer un client Sage par commande.
+    /// </summary>
+    public bool GuestsOnWebCustomer { get; set; }
+
+    /// <summary>Catégorie tarifaire Sage (intitulé) des particuliers créés par les commandes. Vide = valeur par défaut de Sage.</summary>
+    public string CustomerCatTarif { get; set; } = "";
+
+    /// <summary>Catégorie comptable Sage (intitulé) des particuliers créés par les commandes. Vide = valeur par défaut de Sage.</summary>
+    public string CustomerCatCompta { get; set; } = "";
+
+    /// <summary>Souche de numérotation (intitulé) des pièces créées par le connecteur. Vide = souche par défaut du type de pièce.</summary>
+    public string Souche { get; set; } = "";
 
     /// <summary>Article Sage utilisé pour les frais de port (obligatoire si une commande a du port).</summary>
     public string ShippingArticleRef { get; set; } = "";

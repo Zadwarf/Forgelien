@@ -79,6 +79,20 @@ public sealed class SageLookup(ISageConnectionFactory connections) : IReferentia
     public Task<string?> FindCustomerNumberBySiretAsync(string siret, CancellationToken ct) =>
         SageSiretLookup.FindAsync(connections, siret, ct);
 
+    public async Task<string?> FindCustomerNumberByVatAsync(string vatNumber, CancellationToken ct)
+    {
+        // CT_Identifiant : n° de TVA intracommunautaire de la fiche client. Comparaison sans espaces ni points.
+        const string sql = "SELECT TOP 2 CT_Num FROM F_COMPTET WHERE CT_Type = 0 AND CT_Sommeil = 0 " +
+                           "AND UPPER(REPLACE(REPLACE(CT_Identifiant, ' ', ''), '.', '')) = @vat ORDER BY CT_Num";
+        var vat = new string(vatNumber.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (vat.Length < 4) return null;
+        await using var cn = connections.Create();
+        await cn.OpenAsync(ct);
+        var found = (await cn.QueryAsync<string>(new CommandDefinition(sql, new { vat }, cancellationToken: ct))).ToList();
+        if (found.Count > 1) throw new RejectedException($"plusieurs clients Sage ont le n° de TVA {vat} : {string.Join(", ", found)}");
+        return found.FirstOrDefault();
+    }
+
     public async Task<string?> FindCustomerNumberByEmailAsync(string email, CancellationToken ct)
     {
         // Égalité stricte : un client dont la zone e-mail contient plusieurs adresses ne sera pas retrouvé.

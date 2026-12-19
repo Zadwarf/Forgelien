@@ -24,10 +24,11 @@ public sealed record Customer(
     string? VatNumber,
     Address Billing,
     Address? Shipping,
-    string? Siret = null)
+    string? Siret = null,
+    bool IsBusiness = false)
 {
-    /// <summary>Professionnel (B2B) dès qu'un SIRET valide est connu, sinon particulier (B2C).</summary>
-    public BuyerKind Kind => global::Connector.Core.Buyer.NormalizeSiret(Siret) is null ? BuyerKind.Consumer : BuyerKind.Business;
+    /// <summary>Professionnel (B2B) dès qu'un SIRET valide est connu ou que la commande a été reconnue professionnelle, sinon particulier (B2C).</summary>
+    public BuyerKind Kind => IsBusiness || global::Connector.Core.Buyer.NormalizeSiret(Siret) is not null ? BuyerKind.Business : BuyerKind.Consumer;
 }
 
 public sealed record Product(

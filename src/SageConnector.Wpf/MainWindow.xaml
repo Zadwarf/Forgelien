@@ -134,6 +134,41 @@
                                 </Grid>
                             </GroupBox>
 
+                            <GroupBox Header="Clients des commandes">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Particuliers :" Width="110" VerticalAlignment="Center"/>
+                                        <ComboBox Width="300" ItemsSource="{Binding ClientModes}" SelectedItem="{Binding ClientMode}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="110,4,0,0">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsPerAccount}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
+                                        </StackPanel.Style>
+                                        <TextBlock Foreground="Gray" TextWrapping="Wrap" Text="Le client est retrouvé par son compte boutique déjà relié, puis par son e-mail dans Sage."/>
+                                        <CheckBox Content="Commandes sans compte (invités) sur le client générique" IsChecked="{Binding GuestsOnWeb}" Margin="0,4,0,0"/>
+                                        <CheckBox Content="Créer automatiquement les particuliers inconnus (sinon : en attente de contrôle)" IsChecked="{Binding CreateConsumers}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Content="Distinguer les professionnels (B2B)" IsChecked="{Binding B2BEnabled}" Margin="0,8,0,0" FontWeight="SemiBold"/>
+                                    <StackPanel Margin="110,4,0,0">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding B2BEnabled}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
+                                        </StackPanel.Style>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Professionnel si :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox Width="240" ItemsSource="{Binding B2BDetections}" SelectedItem="{Binding B2BDetection}"/>
+                                        </StackPanel>
+                                        <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,2,0,0" Text="Retrouvé dans Sage par SIRET, puis par n° de TVA intracommunautaire."/>
+                                        <CheckBox Content="Créer automatiquement les professionnels inconnus (sinon : en attente de contrôle)" IsChecked="{Binding CreateBusinesses}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Souche des pièces web :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Width="160" Text="{Binding Souche}" ToolTip="Intitulé de la souche de vente Sage (vide = souche par défaut)"/>
+                                    </StackPanel>
+                                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Une commande en attente de contrôle se traite dans « Suivi des flux » : rattacher à un client existant, créer le client ou ignorer la commande."/>
+                                </StackPanel>
+                            </GroupBox>
+
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Enregistrer" Command="{Binding SaveCommand}"/>
                                 <Button Content="Enregistrer et tester" Command="{Binding TestCommand}" FontWeight="SemiBold"/>
@@ -327,6 +362,11 @@
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
                             <TextBlock Text="Commandes à corriger" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
                             <Button Content="Réessayer au prochain passage" Command="{Binding RetryNowCommand}"/>
+                            <TextBlock Text="Client inconnu :" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                            <TextBox Width="110" Text="{Binding LinkCustomer, UpdateSourceTrigger=PropertyChanged}" ToolTip="Numéro du client Sage existant (CT_Num)"/>
+                            <Button Content="Rattacher" Command="{Binding LinkCustomerCommand}" Margin="4,0,0,0"/>
+                            <Button Content="Créer le client" Command="{Binding CreateCustomerCommand}" Margin="4,0,0,0"/>
+                            <Button Content="Ignorer la commande" Command="{Binding IgnoreOrderCommand}" Margin="4,0,0,0"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Retries}" SelectedItem="{Binding SelectedRetry}" IsReadOnly="True">
                             <DataGrid.Columns>

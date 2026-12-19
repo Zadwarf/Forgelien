@@ -44,6 +44,9 @@ public sealed class MonitorViewModel : ObservableObject
         _main = main;
         RefreshCommand = new RelayCommand(_ => RefreshAsync());
         RetryNowCommand = new RelayCommand(_ => RetryNowAsync(), _ => SelectedRetry is not null);
+        LinkCustomerCommand = new RelayCommand(_ => DecideAsync(LinkCustomer, $"rattachée au client {LinkCustomer.Trim().ToUpperInvariant()}"), _ => SelectedRetry is not null);
+        CreateCustomerCommand = new RelayCommand(_ => DecideAsync(MonitorService.CreateCustomerDecision, "le client sera créé dans Sage"), _ => SelectedRetry is not null);
+        IgnoreOrderCommand = new RelayCommand(_ => DecideAsync(MonitorService.IgnoreDecision, "ignorée (ne sera pas importée)"), _ => SelectedRetry is not null);
         SimulateCommand = new RelayCommand(_ => RunAsync(dryRun: true), _ => _main.SelectedCompany is not null && !Running);
         RunCommand = new RelayCommand(_ => RunAsync(dryRun: false), _ => _main.SelectedCompany is not null && !Running);
 
@@ -60,6 +63,11 @@ public sealed class MonitorViewModel : ObservableObject
 
     public RelayCommand RefreshCommand { get; }
     public RelayCommand RetryNowCommand { get; }
+    public RelayCommand LinkCustomerCommand { get; }
+    public RelayCommand CreateCustomerCommand { get; }
+    public RelayCommand IgnoreOrderCommand { get; }
+    private string _linkCustomer = "";
+    public string LinkCustomer { get => _linkCustomer; set => Set(ref _linkCustomer, value); }
     public RelayCommand SimulateCommand { get; }
     public RelayCommand RunCommand { get; }
 
@@ -73,7 +81,7 @@ public sealed class MonitorViewModel : ObservableObject
     public RetryRow? SelectedRetry
     {
         get => _selectedRetry;
-        set { if (Set(ref _selectedRetry, value)) RetryNowCommand.Refresh(); }
+        set { if (Set(ref _selectedRetry, value)) foreach (var c in new[] { RetryNowCommand, LinkCustomerCommand, CreateCustomerCommand, IgnoreOrderCommand }) c.Refresh(); }
     }
 
     public void CompanyChanged()
@@ -129,6 +137,18 @@ public sealed class MonitorViewModel : ObservableObject
         {
             _refreshing = false;
         }
+    }
+
+    /// <summary>Commande en attente faute de client connu : rattacher à un client Sage, créer le client, ou ignorer la commande.</summary>
+    private async Task DecideAsync(string decision, string done)
+    {
+        if (_service is null || SelectedRetry is null) return;
+        if (string.IsNullOrWhiteSpace(decision)) { Output += "Saisissez le numéro du client Sage à rattacher.\n"; return; }
+        var order = SelectedRetry.Order;
+        await _service.SetCustomerDecisionAsync(SelectedRetry.Entry, decision, CancellationToken.None);
+        Output += $"Commande {order} : {done} au prochain passage (« Lancer maintenant » pour l'immédiat).\n";
+        LinkCustomer = "";
+        await RefreshAsync();
     }
 
     private async Task RetryNowAsync()

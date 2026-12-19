@@ -45,6 +45,14 @@ public sealed class OrderImportFlow(
     /// <summary>Factures à envoyer (clé : DO_Ref, état « pending » puis « sent »).</summary>
     public const string InvoiceEntity = "invoice";
 
+    /// <summary>
+    /// Décision prise dans l'administration pour une commande en attente faute de client connu (clé : numéro de commande,
+    /// valeur dans Hash) : un numéro client Sage existant, <see cref="CreateCustomerDecision"/> ou <see cref="IgnoreDecision"/>.
+    /// </summary>
+    public const string CustomerDecisionEntity = "customer-decision";
+    public const string CreateCustomerDecision = "*CREER*";
+    public const string IgnoreDecision = "*IGNORER*";
+
     private const int MaxRefLength = 17;   // longueur de DO_Ref dans Sage
 
     private IReadOnlyList<PaymentMode>? _sageModes;
@@ -79,7 +87,7 @@ public sealed class OrderImportFlow(
             {
                 var reference = BuildReference(order);
                 var buyer = order.BuyerOrConsumer;
-                var isB2B = config.B2B.Enabled && buyer.Kind == BuyerKind.Business;
+                var isB2B = config.B2B.Enabled && IsBusiness(order);
 
                 // 1) Déjà importée selon la correspondance locale, ou déjà présente dans Sage
                 //    (plantage entre la création du document et l'écriture de la correspondance).
@@ -110,9 +118,18 @@ public sealed class OrderImportFlow(
                     continue;
                 }
 
-                // 3) Validation métier avant toute écriture.
+                // 3) Décision de l'administration pour une commande en attente de client : ignorée, ou client imposé.
+                var decision = (await map.GetBySageIdAsync(platform, CustomerDecisionEntity, order.Number, ct))?.Hash;
+                if (decision == IgnoreDecision)
+                {
+                    if (!dryRun) await ResolveRetryAsync(key, ct);
+                    report.Skipped++;
+                    continue;
+                }
+
+                // 4) Validation métier avant toute écriture.
                 Validate(order);
-                var (customerNumber, customerToCreate) = await ResolveCustomerAsync(order, isB2B, ct);
+                var (customerNumber, customerToCreate) = await ResolveCustomerAsync(order, isB2B, decision, ct);
                 var payment = await ResolvePaymentAsync(order, ct);
                 var documentType = isB2B ? config.B2B.DocumentType : null;
 
@@ -137,7 +154,8 @@ public sealed class OrderImportFlow(
                 await SaveOrderMapAsync(order, result.DocumentNumber, ct);
                 await ResolveRetryAsync(key, ct);
 
-                if (customerToCreate is not null && order.ExternalCustomerId is not null)
+                // Client créé, ou rattaché à la main dans l'administration : les commandes suivantes de ce compte y vont directement.
+                if ((customerToCreate is not null || (decision is not null && decision != CreateCustomerDecision)) && order.ExternalCustomerId is not null)
                 {
                     await map.SaveAsync(new MapEntry(platform, "customer", customerNumber, order.ExternalCustomerId, null, DateTime.UtcNow), ct);
                 }
@@ -307,57 +325,99 @@ public sealed class OrderImportFlow(
         return new PaymentRequest(mode, amount, order.Date, order.TransactionReference);
     }
 
-    private async Task<(string Number, Customer? ToCreate)> ResolveCustomerAsync(Order order, bool isB2B, CancellationToken ct)
+    /// <summary>Commande de professionnel selon la règle Orders.B2B.Detection (SIRET ; SIRET ou TVA ; ou aussi raison sociale).</summary>
+    private bool IsBusiness(Order order)
     {
-        // Professionnel : rattaché au client Sage portant son SIRET. Jamais créé par une commande : la fiche d'un client
-        // en compte (conditions, encours, représentant) appartient à Sage.
+        var buyer = order.BuyerOrConsumer;
+        var hasSiret = buyer.Siret is not null;
+        var hasVat = !string.IsNullOrWhiteSpace(buyer.VatNumber);
+        return config.B2B.Detection switch
+        {
+            "SiretOuTva" => hasSiret || hasVat,
+            "SiretTvaOuSociete" => hasSiret || hasVat || !string.IsNullOrWhiteSpace(order.Billing.Company),
+            _ => hasSiret
+        };
+    }
+
+    private async Task<(string Number, Customer? ToCreate)> ResolveCustomerAsync(Order order, bool isB2B, string? decision, CancellationToken ct)
+    {
+        // Client imposé depuis l'administration pour cette commande (commande en attente de contrôle).
+        if (decision is not null && decision != CreateCustomerDecision) return (decision, null);
+        var forceCreate = decision == CreateCustomerDecision;
+
+        // Professionnel : SIRET, puis n° de TVA, puis compte boutique déjà relié. Inconnu : en attente de contrôle, sauf si
+        // la création est autorisée (B2B.CreateCustomerIfMissing ou décision de l'administration) : la fiche d'un client en
+        // compte (conditions, encours, représentant) appartient à Sage.
         if (isB2B)
         {
-            var siret = order.BuyerOrConsumer.Siret!;
-            var found = await lookup.FindCustomerNumberBySiretAsync(siret, ct);
-            return (found ?? throw new RejectedException($"client professionnel introuvable dans Sage pour le SIRET {siret}"), null);
+            var buyer = order.BuyerOrConsumer;
+            if (buyer.Siret is { } siret && await lookup.FindCustomerNumberBySiretAsync(siret, ct) is { } bySiret) return (bySiret, null);
+            if (!string.IsNullOrWhiteSpace(buyer.VatNumber) && await lookup.FindCustomerNumberByVatAsync(buyer.VatNumber, ct) is { } byVat) return (byVat, null);
+            if (await KnownAccountAsync(order, ct) is { } known) return (known, null);
+
+            if (!config.B2B.CreateCustomerIfMissing && !forceCreate)
+                throw new RejectedException("client professionnel inconnu de Sage (" + Identity(order) + ") : en attente de contrôle. " +
+                                            "Dans l'administration : rattacher à un client existant, créer le client ou ignorer la commande.");
+            var number = BuildCustomerNumber(order, config.B2B.CustomerNumberPrefix);
+            return (number, BuildCustomer(order, number, order.CustomerEmail ?? "", business: true));
         }
 
         if (config.ClientMode == "Unique")
             return (config.WebCustomerNumber, null);
 
-        // Mode « un client par acheteur » : correspondance connue, puis e-mail dans Sage, puis création.
-        if (order.ExternalCustomerId is not null)
-        {
-            var known = await map.GetByExternalIdAsync(platform, "customer", order.ExternalCustomerId, ct);
-            if (known is not null) return (known.SageId, null);
-        }
+        // Mode « un client par compte boutique » : correspondance connue, puis e-mail dans Sage, puis invité ou création.
+        if (await KnownAccountAsync(order, ct) is { } account) return (account, null);
 
         var email = order.CustomerEmail;
+        if (!string.IsNullOrWhiteSpace(email) && await lookup.FindCustomerNumberByEmailAsync(email, ct) is { } byEmail)
+            return (byEmail, null);
+
+        if (order.ExternalCustomerId is null && config.GuestsOnWebCustomer)
+            return (config.WebCustomerNumber, null);
+
         if (string.IsNullOrWhiteSpace(email))
             throw new RejectedException("commande sans e-mail acheteur (impossible de rapprocher le client Sage)");
 
-        var foundByEmail = await lookup.FindCustomerNumberByEmailAsync(email, ct);
-        if (foundByEmail is not null) return (foundByEmail, null);
+        if (!config.CreateCustomerIfMissing && !forceCreate)
+            throw new RejectedException($"client introuvable dans Sage pour {email} : en attente de contrôle. " +
+                                        "Dans l'administration : rattacher à un client existant, créer le client ou ignorer la commande.");
 
-        if (!config.CreateCustomerIfMissing)
-            throw new RejectedException($"client introuvable dans Sage pour {email} et CreateCustomerIfMissing est désactivé");
+        var created = BuildCustomerNumber(order, config.CustomerNumberPrefix);
+        return (created, BuildCustomer(order, created, email, business: false));
+    }
 
-        var number = BuildCustomerNumber(order);
-        return (number, BuildCustomer(order, number, email));
+    private async Task<string?> KnownAccountAsync(Order order, CancellationToken ct) =>
+        order.ExternalCustomerId is null ? null : (await map.GetByExternalIdAsync(platform, "customer", order.ExternalCustomerId, ct))?.SageId;
+
+    private static string Identity(Order order)
+    {
+        var buyer = order.BuyerOrConsumer;
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(order.Billing.Company)) parts.Add(order.Billing.Company!.Trim());
+        if (buyer.Siret is not null) parts.Add("SIRET " + buyer.Siret);
+        if (!string.IsNullOrWhiteSpace(buyer.VatNumber)) parts.Add("TVA " + buyer.VatNumber);
+        if (!string.IsNullOrWhiteSpace(order.CustomerEmail)) parts.Add(order.CustomerEmail!);
+        return parts.Count == 0 ? "sans identifiant" : string.Join(", ", parts);
     }
 
     /// <summary>CT_Num = préfixe + identifiant du compte boutique, ou G + numéro de commande pour un invité (17 caractères max).</summary>
-    private string BuildCustomerNumber(Order order)
+    private static string BuildCustomerNumber(Order order, string prefix)
     {
         var suffix = order.ExternalCustomerId ?? ("G" + order.ExternalId);
-        var raw = (config.CustomerNumberPrefix + suffix).ToUpperInvariant();
+        var raw = (prefix + suffix).ToUpperInvariant();
         var number = Regex.Replace(raw, "[^A-Z0-9]", "");
         return number.Length > 17 ? number[..17] : number;
     }
 
-    private Customer BuildCustomer(Order order, string number, string email)
+    private Customer BuildCustomer(Order order, string number, string email, bool business)
     {
         var billing = order.Billing with
         {
             CountryIso2 = order.Billing.CountryIso2 ?? config.DefaultCountryIso2,
             Email = email
         };
-        return new Customer(number, email, billing.FirstName, billing.LastName, billing.Company, null, billing, order.Shipping);
+        var buyer = order.BuyerOrConsumer;
+        return new Customer(number, email, billing.FirstName, billing.LastName, billing.Company,
+            business ? buyer.VatNumber : null, billing, order.Shipping, business ? buyer.Siret : null, IsBusiness: business);
     }
 }

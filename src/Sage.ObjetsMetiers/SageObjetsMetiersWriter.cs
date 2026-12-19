@@ -102,6 +102,9 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             document.SetDefaultClient(client);
             document.DO_Date = order.Date.Date;
             document.DO_Ref = request.DocumentReference;
+            if (!string.IsNullOrWhiteSpace(orders.Souche))
+                document.Souche = cial.FactorySoucheVente.ReadIntitule(orders.Souche.Trim())
+                    ?? throw new RejectedException($"souche « {orders.Souche} » introuvable dans Sage (Orders.Souche)");
             if (request.WebNumber is not null) SetWebNumber(document, request.WebNumber);
             document.SetDefaultDO_Piece();
             document.Write();
@@ -257,8 +260,44 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
         client.Telecom.Telephone = Cut(a.Phone, 21);
         client.Telecom.EMail = Cut(customer.Email, 69);
 
+        if (customer.Kind == BuyerKind.Business)
+        {
+            if (customer.Siret is not null) client.CT_Siret = Cut(customer.Siret, 14);
+            if (!string.IsNullOrWhiteSpace(customer.VatNumber)) client.CT_Identifiant = Cut(customer.VatNumber.Replace(" ", ""), 25);
+            SetCategories(cial, client, orders.B2B.CatTarif, BusinessCatCompta(a.CountryIso2, customer.VatNumber));
+        }
+        else SetCategories(cial, client, orders.CustomerCatTarif, orders.CustomerCatCompta);
+
         client.Write();
         return client;
+    }
+
+    private static readonly HashSet<string> EuCountries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV",
+        "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "MC"
+    };
+
+    /// <summary>
+    /// Catégorie comptable d'un professionnel créé : France ; Union européenne avec n° de TVA (autoliquidation, facture HT) ;
+    /// hors Union européenne (export). Un professionnel européen sans n° de TVA est facturé avec la TVA française.
+    /// </summary>
+    private string BusinessCatCompta(string? country, string? vat)
+    {
+        var c = string.IsNullOrWhiteSpace(country) ? "FR" : country.Trim();
+        if (c.Equals("FR", StringComparison.OrdinalIgnoreCase) || c.Equals("MC", StringComparison.OrdinalIgnoreCase)) return orders.B2B.CatComptaFrance;
+        if (!EuCountries.Contains(c)) return orders.B2B.CatComptaExport;
+        return string.IsNullOrWhiteSpace(vat) ? orders.B2B.CatComptaFrance : orders.B2B.CatComptaUe;
+    }
+
+    private static void SetCategories(BSCIALApplication100c cial, IBOClient3 client, string catTarif, string catCompta)
+    {
+        if (!string.IsNullOrWhiteSpace(catTarif))
+            client.CatTarif = cial.FactoryCategorieTarif.ReadIntitule(catTarif.Trim())
+                ?? throw new RejectedException($"catégorie tarifaire « {catTarif} » introuvable dans Sage");
+        if (!string.IsNullOrWhiteSpace(catCompta))
+            client.CategorieCompta = (IBICategorieCompta)(cial.FactoryCategorieComptaVente.ReadIntitule(catCompta.Trim())
+                ?? throw new RejectedException($"catégorie comptable « {catCompta} » introuvable dans Sage"));
     }
 
     // ---- Technique ---------------------------------------------------------------------------
