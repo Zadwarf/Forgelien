@@ -19,6 +19,10 @@ public static class DiagnosticHints
             "Un réglage renvoie à une variable d'environnement (env:NOM) qui n'existe pas pour le compte qui exécute le connecteur.",
             "Créez la variable pour ce compte (variables d'environnement système de préférence), ou saisissez la valeur directement dans « Mise en service »."),
 
+        new("CONFIG-SECRET", "", "Secret chiffré illisible",
+            "Un mot de passe ou une clé a été chiffré sur un autre poste : Windows ne permet de le lire que sur le poste où il a été enregistré.",
+            "Ouvrez « Mise en service » sur ce poste, ressaisissez le mot de passe ou la clé, puis Enregistrer."),
+
         // ---- Sage : Objets métiers
         new("OM-3706", "Sage : Objets métiers", "3706",
             "Les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur ADO « fournisseur introuvable »).",

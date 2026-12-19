@@ -182,6 +182,10 @@
   <p><b>Cause :</b> un réglage renvoie à une variable d'environnement (<code>env:NOM</code>) absente pour le compte qui exécute le connecteur.</p>
   <p><b>À faire :</b> créez la variable pour ce compte (de préférence en variable système), ou saisissez la valeur directement dans « Mise en service ».</p></div>
 
+<div class="err-card" id="err-CONFIG-SECRET"><span class="code">CONFIG-SECRET</span><span class="chk">« Secret chiffré illisible »</span>
+  <p><b>Cause :</b> un mot de passe ou une clé a été chiffré sur un autre poste (configuration copiée).</p>
+  <p><b>À faire :</b> ressaisissez-le dans « Mise en service » sur ce poste, puis Enregistrer.</p></div>
+
 <h3>Sage : Objets métiers (écriture des commandes)</h3>
 <div class="err-card" id="err-OM-3706"><span class="code">OM-3706</span><span class="chk">Sage : Objets métiers – « Erreur inconnue [3706] »</span>
   <p><b>Cause :</b> les Objets métiers ne trouvent pas le pilote d'accès à SQL Server attendu par cette version de Sage (erreur « fournisseur introuvable »).</p>
@@ -321,6 +325,7 @@
 <p><b>Désinstallation</b> : Paramètres &gt; Applications &gt; Forgelien &gt; Désinstaller. La tâche et le programme sont retirés ; configuration, licence et données sont gardées.</p>
 
 <h2 id="fichiers">Fichiers et réglages avancés</h2>
+<p><b>Mots de passe et clés</b> : ils sont enregistrés <b>chiffrés</b> dans <code>Config.json</code> (valeurs <code>dpapi:…</code>, chiffrement Windows lié au poste). Ils restent lisibles par le connecteur et la tâche planifiée de ce poste, sans ressaisie, mais pas sur un autre poste : une configuration copiée ailleurs doit voir ses secrets ressaisis dans « Mise en service ». Une valeur <code>env:NOM</code> est lue dans la variable d'environnement NOM.</p>
 <table>
   <tr><th>Fichier</th><th>Rôle</th></tr>
   <tr><td><code>Config.json</code></td><td>Configuration des sociétés (écrite par « Mise en service »).</td></tr>

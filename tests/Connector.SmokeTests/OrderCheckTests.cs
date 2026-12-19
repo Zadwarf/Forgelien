@@ -89,3 +89,34 @@ static class ConfigEditorBoolTests
         check(DiagnosticHints.For(new DiagnosticResult("Sage : lecture SQL", DiagnosticStatus.Error, "SqlException : Nom d'objet 'P_REGLEMENT' non valide."))?.Code == "SQL-BASE", "aide : base SQL non renseignée");
     }
 }
+
+static class SecretTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var protectedValue = Connector.Core.Configuration.Secret.Protect("cs_exemple_secret");
+        check(protectedValue.StartsWith("dpapi:") && !protectedValue.Contains("cs_exemple"), "secrets : valeur chiffrée (dpapi:), plus rien en clair");
+        check(Connector.Core.Configuration.Secret.Resolve(protectedValue) == "cs_exemple_secret", "secrets : déchiffrement sur le même poste");
+        check(Connector.Core.Configuration.Secret.Protect(protectedValue) == protectedValue && Connector.Core.Configuration.Secret.Protect("env:X") == "env:X", "secrets : pas de double chiffrement, env: conservé");
+        var bad = "dpapi:" + Convert.ToBase64String(new byte[] { 1, 2, 3 });
+        check(Connector.Core.Configuration.Secret.TryReveal(bad) is null, "secrets : secret d'un autre poste signalé, pas d'exception");
+
+        var path = Path.Combine(Path.GetTempPath(), "sc-secret-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            Connector.BackOffice.ConfigEditor.CreateEmpty(path);
+            var editor = Connector.BackOffice.ConfigEditor.Load(path);
+            editor.AddCompany("T", "woocommerce");
+            editor.SetSetting("T", Connector.BackOffice.ConfigEditor.Shop, "ConsumerSecret", "cs_exemple_secret");
+            editor.SetSetting("T", Connector.BackOffice.ConfigEditor.Referential, "SqlConnectionString", "Server=S;Database=B;User Id=u;Password=p");
+            editor.SetSetting("T", Connector.BackOffice.ConfigEditor.Referential, "MaePath", "C:\\x.mae");
+            editor.SaveUnchecked();
+            var json = File.ReadAllText(path);
+            check(!json.Contains("cs_exemple_secret") && !json.Contains("Password=p"), "secrets : clé de boutique et chaîne SQL chiffrées dans Config.json");
+            check(json.Contains("C:\\\\x.mae"), "secrets : réglage ordinaire laissé en clair");
+            var shown = Connector.BackOffice.ConfigEditor.Load(path).GetSettings("T", Connector.BackOffice.ConfigEditor.Shop);
+            check(shown.Any(s => s.Key == "ConsumerSecret" && s.Value == "cs_exemple_secret" && s.IsSecret), "secrets : relu en clair dans l'administration (masqué)");
+        }
+        finally { File.Delete(path); }
+    }
+}

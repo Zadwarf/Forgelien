@@ -1,4 +1,5 @@
 using Connector.Core;
+using Connector.Core.Configuration;
 using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.IO;
@@ -143,11 +144,19 @@ public sealed class SetupViewModel : ObservableObject
         _sqlRaw = Sage("SqlConnectionString");
         SqlIsReference = _sqlRaw.StartsWith("env:", StringComparison.OrdinalIgnoreCase);
         SqlServer = SqlDatabase = SqlUser = SqlPassword = "";
-        if (!SqlIsReference && _sqlRaw != "")
+        var foreign = new List<string>();
+        string Reveal(string value, string label)
+        {
+            var plain = Secret.TryReveal(value);
+            if (plain is null) { foreign.Add(label); return ""; }
+            return plain;
+        }
+        var sqlPlain = Reveal(_sqlRaw, "connexion SQL");
+        if (!SqlIsReference && sqlPlain != "")
         {
             try
             {
-                var b = new DbConnectionStringBuilder { ConnectionString = _sqlRaw };
+                var b = new DbConnectionStringBuilder { ConnectionString = sqlPlain };
                 SqlServer = Get(b, "Server", "Data Source");
                 SqlDatabase = Get(b, "Database", "Initial Catalog");
                 SqlUser = Get(b, "User Id", "UID", "User");
@@ -159,12 +168,14 @@ public sealed class SetupViewModel : ObservableObject
         MaePath = Sage("MaePath");
         GcmPath = Sage("GcmPath");
         SageUser = Sage("User");
-        SagePassword = Sage("Password");
+        SagePassword = Reveal(Sage("Password"), "mot de passe Sage");
 
         ShopType = editor.GetPluginType(company, ConfigEditor.Shop) ?? "";
         ShopUrl = IsShopify ? Shop("ShopDomain") : Shop("BaseUrl");
-        ShopKey = IsShopify ? Shop("AccessToken") : Shop("ConsumerKey");
-        ShopSecret = IsShopify ? "" : Shop("ConsumerSecret");
+        ShopKey = Reveal(IsShopify ? Shop("AccessToken") : Shop("ConsumerKey"), "clé de la boutique");
+        ShopSecret = IsShopify ? "" : Reveal(Shop("ConsumerSecret"), "secret de la boutique");
+        if (foreign.Count > 0)
+            Message = "Secrets enregistrés sur un autre poste, à ressaisir : " + string.Join(", ", foreign) + ".";
 
         WebCustomer = editor.GetValue(company, ConfigEditor.Orders, "WebCustomerNumber");
         ShippingArticle = editor.GetValue(company, ConfigEditor.Orders, "ShippingArticleRef");
@@ -300,22 +311,22 @@ public sealed class SetupViewModel : ObservableObject
         void Shop(string key, string value) => editor.SetSetting(company, ConfigEditor.Shop, key, value);
 
         if (!SqlIsReference || SqlServer.Trim() != "" || SqlDatabase.Trim() != "")
-            Sage("SqlConnectionString", BuildSql());
+            Sage("SqlConnectionString", SqlUser.Trim() == "" ? BuildSql() : Secret.Protect(BuildSql()));
         Sage("MaePath", MaePath.Trim());
         Sage("GcmPath", GcmPath.Trim());
         Sage("User", SageUser.Trim());
-        Sage("Password", SagePassword);
+        Sage("Password", Secret.Protect(SagePassword));
 
         if (IsShopify)
         {
             Shop("ShopDomain", ShopUrl.Trim().Replace("https://", "").TrimEnd('/'));
-            Shop("AccessToken", ShopKey.Trim());
+            Shop("AccessToken", Secret.Protect(ShopKey.Trim()));
         }
         else
         {
             Shop("BaseUrl", ShopUrl.Trim().TrimEnd('/'));
-            Shop("ConsumerKey", ShopKey.Trim());
-            Shop("ConsumerSecret", ShopSecret.Trim());
+            Shop("ConsumerKey", Secret.Protect(ShopKey.Trim()));
+            Shop("ConsumerSecret", Secret.Protect(ShopSecret.Trim()));
             // Un site en http (test local) n'accepte les clés que dans l'adresse.
             if (ShopUrl.Trim().StartsWith("http://", StringComparison.OrdinalIgnoreCase)) Shop("QueryStringAuth", "true");
         }

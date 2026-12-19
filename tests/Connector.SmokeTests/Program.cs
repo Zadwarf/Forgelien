@@ -225,6 +225,7 @@ await CustomerModeTests.RunAsync(Check);
 OrderCheckTests.Run(Check);
 DiagnosticHintTests.Run(Check);
 ConfigEditorBoolTests.Run(Check);
+SecretTests.Run(Check);
 await RetryTests.RunAsync(Check);
 await SqliteRetryTests.RunAsync(Check);
 BackOfficeTests.Run(Check);

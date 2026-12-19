@@ -62,6 +62,10 @@ public sealed class ConfigEditor
     public IReadOnlyList<string> CompanyNames =>
         Companies().Select(c => c["Name"]?.GetValue<string>() ?? "").Where(n => n != "").ToList();
 
+    private static bool IsSqlWithPassword(string name, string text) =>
+        name.Equals("SqlConnectionString", StringComparison.OrdinalIgnoreCase)
+        && (text.Contains("Password=", StringComparison.OrdinalIgnoreCase) || text.Contains("PWD=", StringComparison.OrdinalIgnoreCase));
+
     public static bool LooksSecret(string key)
     {
         var last = key.Split('.')[^1].ToLowerInvariant();
@@ -94,7 +98,10 @@ public sealed class ConfigEditor
             if (defaults is not null) Flatten(defaults, "", flat);
         }
         Flatten(Target(company, section, create: false), "", flat);
-        return flat.Select(kv => new SettingItem(kv.Key, kv.Value, LooksSecret(kv.Key))).ToList();
+        // Secrets chiffrés : affichés en clair à l'écran (masqués par défaut), illisibles s'ils viennent d'un autre poste.
+        return flat.Select(kv => new SettingItem(kv.Key,
+            Secret.IsProtected(kv.Value) ? Secret.TryReveal(kv.Value) ?? "" : kv.Value,
+            LooksSecret(kv.Key) || Secret.IsProtected(kv.Value))).ToList();
     }
 
     public IReadOnlyList<PaymentLink> GetPaymentLinks(string company)
@@ -128,6 +135,8 @@ public sealed class ConfigEditor
 
         var name = parts[^1];
         var existing = node[name];
+        // Secrets : enregistrés chiffrés pour ce poste (DPAPI), jamais en clair dans Config.json.
+        if (section != Orders && (LooksSecret(key) || IsSqlWithPassword(name, text))) { node[name] = Secret.Protect(text.Trim()); return; }
         var defaultKind = section == Orders ? DefaultKind(key) : null;
         // Réglages des plugins (Referential, Shop) : pas de modèle de type ; « true » / « false » sont toujours des booléens
         // (QueryStringAuth...), sinon le plugin refuse la configuration.

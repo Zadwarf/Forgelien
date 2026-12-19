@@ -146,11 +146,56 @@ public sealed class CompanyConfig
     public InvoiceFlowConfig Invoices { get; set; } = new();
 }
 
-/// <summary>Une valeur "env:NOM" est remplacée par la variable d'environnement NOM (évite les secrets en clair).</summary>
+/// <summary>
+/// Secrets de la configuration (mots de passe, clés d'API, chaîne SQL avec mot de passe), jamais en clair dans Config.json :
+/// <list type="bullet">
+/// <item>« dpapi:… » : valeur chiffrée par Windows (DPAPI, portée machine) lors de l'enregistrement dans l'administration.
+/// Tout compte de ce poste peut la déchiffrer (la tâche planifiée tourne sous un autre compte que l'administrateur), aucun
+/// autre poste ne le peut : une configuration copiée ailleurs doit voir ses secrets ressaisis.</item>
+/// <item>« env:NOM » : valeur lue dans la variable d'environnement NOM.</item>
+/// </list>
+/// Une valeur sans préfixe est utilisée telle quelle (ancienne configuration) ; l'administration la chiffre au prochain enregistrement.
+/// </summary>
 public static class Secret
 {
+    public const string DpapiPrefix = "dpapi:";
+    private static readonly byte[] Entropy = System.Text.Encoding.UTF8.GetBytes("Forgelien/Nain Dependant/secret de configuration v1");
+
+    public static bool IsProtected(string? value) => value?.StartsWith(DpapiPrefix, StringComparison.Ordinal) == true;
+
+    /// <summary>Chiffre une valeur pour ce poste (vide, déjà chiffrée ou « env:NOM » : inchangée).</summary>
+    public static string Protect(string? plain)
+    {
+        if (string.IsNullOrEmpty(plain) || IsProtected(plain) || plain.StartsWith("env:", StringComparison.OrdinalIgnoreCase)) return plain ?? "";
+        if (!OperatingSystem.IsWindows()) return plain;
+        var bytes = System.Security.Cryptography.ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(plain), Entropy,
+            System.Security.Cryptography.DataProtectionScope.LocalMachine);
+        return DpapiPrefix + Convert.ToBase64String(bytes);
+    }
+
+    /// <summary>Déchiffre pour l'affichage dans l'administration ; null si le secret vient d'un autre poste.</summary>
+    public static string? TryReveal(string? value)
+    {
+        if (!IsProtected(value)) return value ?? "";
+        try { return Resolve(value!); } catch (InvalidDataException) { return null; }
+    }
+
     public static string Resolve(string value)
     {
+        if (IsProtected(value))
+        {
+            if (!OperatingSystem.IsWindows()) throw new InvalidDataException("Secret chiffré (dpapi:) illisible hors de Windows.");
+            try
+            {
+                var bytes = System.Security.Cryptography.ProtectedData.Unprotect(Convert.FromBase64String(value[DpapiPrefix.Length..]), Entropy,
+                    System.Security.Cryptography.DataProtectionScope.LocalMachine);
+                return System.Text.Encoding.UTF8.GetString(bytes);
+            }
+            catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException or FormatException)
+            {
+                throw new InvalidDataException("Secret chiffré illisible : il a été enregistré sur un autre poste. Ressaisissez-le dans « Mise en service ».", ex);
+            }
+        }
         if (value is null || !value.StartsWith("env:", StringComparison.OrdinalIgnoreCase)) return value ?? "";
         var name = value[4..];
         return Environment.GetEnvironmentVariable(name)
