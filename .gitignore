@@ -17,3 +17,10 @@ private.pem
 *.lic
 *.lic.clock
 poc/.env
+
+# Registre des licences émises et tableau de suivi : données clients, à garder avec la clé privée
+licences-emises.jsonl
+suivi-licences.html
+
+# Paquet d'installation généré
+deploy/out/

@@ -42,6 +42,40 @@ static class LicensingTests
         check(LicenseChecker.Check(scoped, now, "ACME", "woocommerce") is { State: LicenseState.Invalid }, "licence : boutique non couverte refusée");
         check(LicenseChecker.Check(payload, now, "N'IMPORTE", "autreboutique").Allowed, "licence : \"*\" couvre tout");
 
+        // ------------------------------------------------------------ registre des licences émises et tableau de suivi
+        {
+            var reg = Path.Combine(Path.GetTempPath(), "reg-" + Guid.NewGuid().ToString("N"), "licences-emises.jsonl");
+            LicenseIssue Issue(string id, string customer, DateTime from, int months, decimal? price, string plugin = "woocommerce") =>
+                new(id, customer, new[] { "*" }, new[] { plugin }, from, from, from.AddMonths(months).AddDays(-1).AddHours(23).AddMinutes(59), 15, price);
+
+            check(LicenseRegistry.Load(reg).Count == 0, "registre : absent = vide, pas d'erreur");
+            LicenseRegistry.Append(reg, Issue("A", "Bijou SARL", new DateTime(2026, 10, 1), 1, 49m));
+            LicenseRegistry.Append(reg, Issue("A", "Bijou SARL", new DateTime(2026, 11, 1), 1, 49m));            // renouvellement
+            LicenseRegistry.Append(reg, Issue("B", "Déco & Cie", new DateTime(2026, 9, 1), 1, 79m, "shopify"));   // échue le 30/09, tolérance finie
+            LicenseRegistry.Append(reg, Issue("C", "Thé <Vert>", new DateTime(2026, 10, 15), 1, 39m));          // échue le 14/11 : en tolérance le 20/11
+            LicenseRegistry.Append(reg, Issue("D", "Annuel SA", new DateTime(2025, 12, 15), 12, 40m, "*"));      // jusqu'au 14/12 : échéance sous 30 j
+            var issues = LicenseRegistry.Load(reg);
+            check(issues.Count == 5 && issues[1].MonthlyPriceExclTax == 49m && issues[2].Customer == "Déco & Cie", "registre : émissions ajoutées puis relues");
+
+            var s = LicenseRegistry.Summarize(issues, now);
+            var a = s.Contracts.Single(c => c.Latest.LicenseId == "A");
+            check(s.Contracts.Count == 4 && a.IssueCount == 2 && a.Latest.ValidFromUtc == new DateTime(2026, 11, 1) && a.State == LicenseState.Valid,
+                  "registre : un contrat = sa dernière émission (renouvellements comptés)");
+            check(s.Active == 2 && s.InGrace == 1 && s.Expired == 1 && s.ExpiringWithin30Days == 2,
+                  "registre : actives, en tolérance, échues, échéances sous 30 jours");
+            check(s.MonthlyRecurringRevenue == 49m + 39m + 40m, "registre : revenu mensuel = contrats actifs ou en tolérance");
+            check(s.ActiveByPlugin["woocommerce"] == 2 && s.ActiveByPlugin["toutes"] == 1 && !s.ActiveByPlugin.ContainsKey("shopify"),
+                  "registre : licences actives par boutique");
+            check(s.ByMonth.Single(m => m.Month == "2025-12").Revenue == 480m && LicenseRegistry.Months(issues[4]) == 12,
+                  "registre : montant facturé par mois d'émission (12 mois x 40 €)");
+            var html = LicenseRegistry.ToHtml(s);
+            check(html.Contains("Thé &lt;Vert&gt;") && html.Contains("Déco &amp; Cie") && html.Contains("tolérance") && !html.Contains("<Vert>"),
+                  "tableau de suivi : HTML autonome, noms de clients échappés");
+            File.AppendAllText(reg, "pas du json\n");
+            check(Throws(() => LicenseRegistry.Load(reg)), "registre : ligne illisible = erreur avec numéro de ligne");
+            Directory.Delete(Path.GetDirectoryName(reg)!, true);
+        }
+
         // ------------------------------------------------------------ gestionnaire de fichier
         var dir = Path.Combine(Path.GetTempPath(), "lic-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);

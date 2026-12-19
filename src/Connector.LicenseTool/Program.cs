@@ -4,10 +4,14 @@ using Connector.Licensing;
 const string Usage = """
     LicenseTool keygen  --private private.pem --public public.pem
     LicenseTool issue   --key private.pem --id CLIENT-001 --customer "Société X" [--companies A,B | *] [--plugins woocommerce,shopify | *]
-                        [--months 1] [--from AAAA-MM-JJ] [--grace 15] --out CLIENT-001.lic
+                        [--months 1] [--from AAAA-MM-JJ] [--grace 15] [--price 49] [--note "..."] [--registry fichier.jsonl] --out CLIENT-001.lic
     LicenseTool inspect --file CLIENT-001.lic --public public.pem
+    LicenseTool report  [--registry fichier.jsonl] [--out suivi-licences.html]
 
-      issue : la période commence à --from (défaut : aujourd'hui) et dure --months mois ; --grace = jours de tolérance après l'échéance.
+      issue  : la période commence à --from (défaut : aujourd'hui) et dure --months mois ; --grace = jours de tolérance après l'échéance ;
+               --price = prix mensuel HT du contrat. Chaque émission est ajoutée au registre (défaut : licences-emises.jsonl,
+               dans le dossier de la clé privée).
+      report : résumé en console et tableau de suivi HTML (licences actives, en tolérance, échéances, revenu mensuel).
     """;
 
 try
@@ -40,8 +44,33 @@ try
                 opt.GetValueOrDefault("plugins", "*").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
                 DateTime.UtcNow, from.AddMonths(months).AddDays(-1).AddHours(23).AddMinutes(59),
                 int.Parse(opt.GetValueOrDefault("grace", "15")));
-            File.WriteAllText(Need(opt, "out"), LicenseCrypto.Sign(payload, File.ReadAllText(Need(opt, "key"))).ToJson());
+            decimal? price = opt.TryGetValue("price", out var pr)
+                ? decimal.Parse(pr.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture)
+                : null;
+            if (price < 0) throw new ArgumentException("--price ne peut pas être négatif.");
+            var keyPath = Need(opt, "key");
+            File.WriteAllText(Need(opt, "out"), LicenseCrypto.Sign(payload, File.ReadAllText(keyPath)).ToJson());
+
+            var registry = RegistryPath(opt, keyPath);
+            LicenseRegistry.Append(registry, new LicenseIssue(payload.LicenseId, payload.Customer, payload.Companies, payload.Plugins,
+                payload.IssuedUtc, from, payload.ValidUntilUtc, payload.GraceDays, price, opt.GetValueOrDefault("note")));
             Console.WriteLine($"Licence émise : {payload.Customer}, valable jusqu'au {payload.ValidUntilUtc:dd/MM/yyyy} (+{payload.GraceDays} j de tolérance).");
+            Console.WriteLine($"Enregistrée dans le registre : {Path.GetFullPath(registry)}");
+            return 0;
+        }
+        case "report":
+        {
+            var registry = RegistryPath(opt, null);
+            var issues = LicenseRegistry.Load(registry);
+            if (issues.Count == 0) throw new InvalidOperationException($"registre vide ou absent : {Path.GetFullPath(registry)}");
+            var s = LicenseRegistry.Summarize(issues, DateTime.UtcNow);
+            Console.WriteLine($"Clients : {s.Contracts.Count} | actives : {s.Active} | en tolérance : {s.InGrace} | échéance sous 30 j : {s.ExpiringWithin30Days} | échues : {s.Expired}");
+            Console.WriteLine($"Revenu mensuel HT (actives + tolérance) : {s.MonthlyRecurringRevenue:0.00} €");
+            foreach (var c in s.Contracts.Where(c => c.State == LicenseState.Grace))
+                Console.WriteLine($"  À relancer : {c.Latest.Customer} ({c.Latest.LicenseId}), échue le {c.Latest.ValidUntilUtc:dd/MM/yyyy}");
+            var outPath = opt.GetValueOrDefault("out", "suivi-licences.html");
+            File.WriteAllText(outPath, LicenseRegistry.ToHtml(s), new System.Text.UTF8Encoding(false));
+            Console.WriteLine($"Tableau de suivi : {Path.GetFullPath(outPath)}");
             return 0;
         }
         case "inspect":
@@ -71,6 +100,11 @@ static Dictionary<string, string> Parse(string[] a)
     }
     return d;
 }
+
+static string RegistryPath(Dictionary<string, string> d, string? keyPath) =>
+    d.TryGetValue("registry", out var r) && !string.IsNullOrWhiteSpace(r)
+        ? r
+        : Path.Combine(keyPath is null ? "." : Path.GetDirectoryName(Path.GetFullPath(keyPath))!, "licences-emises.jsonl");
 
 static string Need(Dictionary<string, string> d, string key) =>
     d.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : throw new ArgumentException($"--{key} est obligatoire.");
