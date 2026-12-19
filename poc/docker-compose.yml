@@ -24,7 +24,7 @@ services:
       retries: 20
 
   wordpress:
-    image: wordpress:6-php8.3-apache
+    image: wordpress:php8.3-apache
     restart: unless-stopped
     depends_on:
       db-woo:
@@ -39,6 +39,11 @@ services:
       WORDPRESS_CONFIG_EXTRA: |
         define('WP_HOME', 'http://localhost:8080');
         define('WP_SITEURL', 'http://localhost:8080');
+        define('WP_MEMORY_LIMIT', '512M');
+        define('WP_MAX_MEMORY_LIMIT', '1G');
+        // PoC en http : WooCommerce n'accepte les clés REST dans l'adresse qu'en HTTPS. On déclare les appels d'API
+        // comme HTTPS (boutique locale uniquement, jamais en production).
+        if (strpos($$_SERVER['REQUEST_URI'] ?? '', '/wp-json/') !== false) { $$_SERVER['HTTPS'] = 'on'; }
     volumes:
       - wordpress:/var/www/html
 
@@ -55,6 +60,9 @@ services:
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_USER: wp
       WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-poc-db-pass}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_MEMORY_LIMIT', '512M');
+        define('WP_MAX_MEMORY_LIMIT', '1G');
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -65,6 +73,7 @@ services:
             --admin_email=admin@example.test --skip-email; do
           echo "en attente de la base..."; sleep 5
         done
+        wp core update
         wp plugin install woocommerce --activate
         wp language core install fr_FR --activate || true
         wp option update woocommerce_currency EUR
