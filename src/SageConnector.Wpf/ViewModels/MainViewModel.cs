@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject
         Diagnostic = new DiagnosticViewModel(this);
         Monitor = new MonitorViewModel(this);
         Setup = new SetupViewModel(this);
+        Check = new CheckViewModel(this);
         ReloadCommand = new RelayCommand(_ => Reload());
         Reload();
         _ = Setup.RefreshLicenseAsync();
@@ -31,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
     public DiagnosticViewModel Diagnostic { get; }
     public MonitorViewModel Monitor { get; }
     public SetupViewModel Setup { get; }
+    public CheckViewModel Check { get; }
 
     public ObservableCollection<string> Companies { get; } = new();
     public RelayCommand ReloadCommand { get; }
@@ -45,6 +47,8 @@ public sealed class MainViewModel : ObservableObject
             Diagnostic.Clear();
             Monitor.CompanyChanged();
             Setup.Load();
+            Check.CompanyChanged();
+            _ = Check.RefreshAsync();
         }
     }
 

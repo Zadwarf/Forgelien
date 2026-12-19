@@ -332,6 +332,78 @@
             </TabItem>
 
             <!-- ============================ Suivi des flux ============================ -->
+            <TabItem Header="Contrôle des commandes" DataContext="{Binding Check}">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Période :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox Width="170" ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}"/>
+                        <TextBlock Text="Afficher :" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                        <ComboBox Width="190" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"/>
+                        <Button Content="Actualiser" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
+                        <Button Content="Exporter en CSV" Command="{Binding CsvCommand}"/>
+                        <Button Content="Récapitulatif HTML" Command="{Binding HtmlCommand}" FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Blocks}" Margin="0,0,0,6">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="block" Width="210" Margin="0,0,10,10" Padding="12,10" CornerRadius="8" Background="{Binding Background}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
+                                        <TextBlock Text="{Binding Counts}" Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Last}" Foreground="White" Opacity="0.85" FontSize="11" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Pending">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="block" Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Error">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="block" Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.3" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" Margin="0,0,0,6" Foreground="#444"/>
+
+                    <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Commande" Binding="{Binding Order}" Width="120"/>
+                            <DataGridTemplateColumn Header="État" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Color}" CornerRadius="8" Padding="6,1" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding State}" Foreground="White" FontSize="11"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Pièce Sage" Binding="{Binding Document}" Width="110"/>
+                            <DataGridTextColumn Header="Dernier événement" Binding="{Binding Last}" Width="130"/>
+                            <DataGridTextColumn Header="Essais" Binding="{Binding Attempts}" Width="55"/>
+                            <DataGridTextColumn Header="Détail" Binding="{Binding Detail}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
             <TabItem Header="Suivi des flux" DataContext="{Binding Monitor}">
                 <Grid Margin="8">
                     <Grid.RowDefinitions>

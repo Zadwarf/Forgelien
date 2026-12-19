@@ -222,6 +222,7 @@ Check(wooB2b.BuyerOrConsumer is { Kind: BuyerKind.Business, Siret: "552081317000
 await ShopifyTests.RunAsync(Check, journal);
 await B2BTests.RunAsync(Check);
 await CustomerModeTests.RunAsync(Check);
+OrderCheckTests.Run(Check);
 await RetryTests.RunAsync(Check);
 await SqliteRetryTests.RunAsync(Check);
 BackOfficeTests.Run(Check);

@@ -66,6 +66,15 @@ public sealed class MonitorService
     public Task<IReadOnlyList<JournalRow>> JournalAsync(string? flow, JournalLevel? minLevel, int max, CancellationToken ct) =>
         _store.ListJournalAsync(flow, minLevel, max, ct);
 
+    /// <summary>Contrôle des commandes et des flux sur les derniers jours (écran « Contrôle des commandes », exports CSV et HTML).</summary>
+    public async Task<CheckReport> CheckAsync(int days, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var journal = await _store.ListJournalAsync(null, null, 50_000, ct);
+        var retries = await _store.ListAllRetriesAsync(ct);
+        return OrderCheckService.Build(Company, journal, retries, now.AddDays(-Math.Max(1, days)), now);
+    }
+
     /// <summary>La commande sera reprise au prochain passage, sans attendre son délai.</summary>
     public Task RetryNowAsync(RetryEntry entry, CancellationToken ct) => _store.RetryNowAsync(entry.Platform, entry.Flow, entry.Key, ct);
 
