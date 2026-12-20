@@ -11,6 +11,9 @@ public sealed record SettingItem(string Key, string Value, bool IsSecret);
 /// <summary>Une liaison moyen de paiement boutique → mode de règlement Sage.</summary>
 public sealed record PaymentLink(string Shop, string SageMode);
 
+/// <summary>Options de publication des articles modifiables depuis la mise en service.</summary>
+public sealed record ArticleOptions(bool PublishVariants, int CatTarif, bool UnpublishRemoved, string ExcludedRefs);
+
 /// <summary>
 /// Édition de Config.json pour l'interface d'administration. Travaille sur le JSON lui-même (les réglages propres aux plugins
 /// sont conservés tels quels) ; rien n'est écrit sans que la configuration complète soit valide ; une copie .bak du fichier
@@ -142,6 +145,32 @@ public sealed class ConfigEditor
         // (QueryStringAuth...), sinon le plugin refuse la configuration.
         if (section != Orders && bool.TryParse(text.Trim(), out var flag)) { node[name] = JsonValue.Create(flag); return; }
         node[name] = Typed(text, existing ?? defaultKind);
+    }
+
+    /// <summary>Options de publication des articles (section Articles), valeurs par défaut comprises.</summary>
+    public ArticleOptions GetArticleOptions(string company)
+    {
+        var defaults = new ArticleFlowConfig();
+        var a = Section(company, "Articles", create: false);
+        bool B(string k, bool d) => a[k] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : d;
+        int I(string k, int d) => a[k] is JsonValue v && v.TryGetValue<int>(out var i) ? i : d;
+        var excluded = (a["ExcludedRefs"] as JsonArray)?.Select(n => n?.ToString() ?? "").Where(s => s.Trim() != "") ?? defaults.ExcludedRefs;
+        return new ArticleOptions(B("PublishVariants", defaults.PublishVariants), I("CatTarif", defaults.CatTarif),
+            B("UnpublishRemoved", defaults.UnpublishRemoved), string.Join(", ", excluded));
+    }
+
+    /// <summary>Enregistre les options de publication des articles ; les références exclues se saisissent séparées par des virgules.</summary>
+    public void SetArticleOptions(string company, ArticleOptions options)
+    {
+        var a = Section(company, "Articles", create: true);
+        a["PublishVariants"] = options.PublishVariants;
+        a["CatTarif"] = Math.Max(0, options.CatTarif);
+        a["UnpublishRemoved"] = options.UnpublishRemoved;
+        var refs = new JsonArray();
+        foreach (var r in options.ExcludedRefs.Split([',', ';', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+            refs.Add(r);
+        a["ExcludedRefs"] = refs;
     }
 
     public void SetPaymentLinks(string company, IEnumerable<PaymentLink> links)

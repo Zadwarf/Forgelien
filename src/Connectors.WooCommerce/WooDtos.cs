@@ -16,6 +16,7 @@ public sealed class WooProduct
     [JsonPropertyName("sku")] public string? Sku { get; set; }
     [JsonPropertyName("name")] public string? Name { get; set; }
     [JsonPropertyName("status")] public string? Status { get; set; }
+    [JsonPropertyName("type")] public string? Type { get; set; }
 }
 
 public sealed class WooProductWrite
@@ -28,6 +29,60 @@ public sealed class WooProductWrite
     [JsonPropertyName("manage_stock"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? ManageStock { get; set; }
     [JsonPropertyName("stock_quantity"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? StockQuantity { get; set; }
     [JsonPropertyName("weight"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Weight { get; set; }
+    [JsonPropertyName("tax_class"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? TaxClass { get; set; }
+    [JsonPropertyName("attributes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<WooAttribute>? Attributes { get; set; }
+}
+
+/// <summary>Attribut local d'un produit variable (axe de gamme ou « Conditionnement »).</summary>
+public sealed class WooAttribute
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("visible")] public bool Visible { get; set; } = true;
+    [JsonPropertyName("variation")] public bool Variation { get; set; } = true;
+    [JsonPropertyName("options")] public List<string> Options { get; set; } = new();
+}
+
+public sealed class WooVariationAttribute
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("option")] public string Option { get; set; } = "";
+}
+
+public sealed class WooVariation
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("sku")] public string? Sku { get; set; }
+}
+
+public sealed class WooVariationWrite
+{
+    [JsonPropertyName("id"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public long? Id { get; set; }
+    [JsonPropertyName("sku"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Sku { get; set; }
+    [JsonPropertyName("regular_price"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RegularPrice { get; set; }
+    [JsonPropertyName("manage_stock"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? ManageStock { get; set; }
+    [JsonPropertyName("stock_quantity"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? StockQuantity { get; set; }
+    [JsonPropertyName("tax_class"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? TaxClass { get; set; }
+    [JsonPropertyName("attributes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<WooVariationAttribute>? Attributes { get; set; }
+}
+
+public sealed class WooVariationBatch
+{
+    [JsonPropertyName("create")] public List<WooVariationWrite> Create { get; set; } = new();
+    [JsonPropertyName("update")] public List<WooVariationWrite> Update { get; set; } = new();
+    [JsonPropertyName("delete")] public List<long> Delete { get; set; } = new();
+}
+
+public sealed class WooVariationBatchItem
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("sku")] public string? Sku { get; set; }
+    [JsonPropertyName("error")] public System.Text.Json.JsonElement? Error { get; set; }
+}
+
+public sealed class WooVariationBatchResult
+{
+    [JsonPropertyName("create")] public List<WooVariationBatchItem>? Create { get; set; }
+    [JsonPropertyName("update")] public List<WooVariationBatchItem>? Update { get; set; }
 }
 
 public sealed class WooAddress

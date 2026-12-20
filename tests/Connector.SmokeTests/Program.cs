@@ -234,6 +234,7 @@ OrderCheckTests.Run(Check);
 DiagnosticHintTests.Run(Check);
 ConfigEditorBoolTests.Run(Check);
 SecretTests.Run(Check);
+await EdgeCaseTests.RunAsync(Check);
 SqlUnreachableHintTests.Run(Check);
 await RetryTests.RunAsync(Check);
 await SqliteRetryTests.RunAsync(Check);
@@ -267,6 +268,7 @@ sealed class FakeWoo : HttpMessageHandler
 {
     public List<Recorded> Requests { get; } = new();
     public string OrdersJson { get; set; } = "[]";
+    public string VariationsJson { get; set; } = "[]";
     public HttpStatusCode? FailWith { get; set; }
     private long _nextProductId = 101;
 
@@ -282,6 +284,8 @@ sealed class FakeWoo : HttpMessageHandler
         if (FailWith is { } status)
             return Json(status, "{\"code\":\"woocommerce_rest_cannot_view\",\"message\":\"Non autorisé\"}");
 
+        if (method == "GET" && path.Contains("/variations?")) return Json(HttpStatusCode.OK, VariationsJson);
+        if (method == "POST" && path.EndsWith("/variations/batch")) return Json(HttpStatusCode.OK, "{\"create\":[],\"update\":[]}");
         if (method == "GET" && path.Contains("/products?sku=")) return Json(HttpStatusCode.OK, "[]");
         if (method == "POST" && path.EndsWith("/products")) return Json(HttpStatusCode.Created, $"{{\"id\":{_nextProductId++},\"sku\":\"x\"}}");
         if (method == "PUT" && path.Contains("/products/")) return Json(HttpStatusCode.OK, "{\"id\":101}");

@@ -24,7 +24,7 @@ public sealed class ArticleReader(ISageConnectionFactory connections) : IArticle
         var parameters = new DynamicParameters();
         parameters.Add("max", Math.Clamp(query.MaxRows, 1, 1_000_000));
 
-        if (query.SimplesOnly) where.Add(SimpleArticleFilter);
+        if (query.SimplesOnly) where.Add(query.AllowGammes ? "AR_Type IN (0, 1)" : SimpleArticleFilter); // AR_Type 1 = article à gamme
         if (query.ExcludeSommeil) where.Add("AR_Sommeil = 0");
         if (query.PublieOnly) where.Add("AR_Publie = 1");
 

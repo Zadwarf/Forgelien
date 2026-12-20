@@ -173,6 +173,20 @@
                                 </StackPanel>
                             </GroupBox>
 
+                            <GroupBox Header="Articles publiés sur la boutique">
+                                <StackPanel>
+                                    <CheckBox Content="Publier les gammes et les conditionnements comme variantes (taille, pierre, écrin de 4...)" IsChecked="{Binding PublishVariants}"/>
+                                    <CheckBox Content="Repasser en brouillon un article mis en sommeil ou décoché « publié » dans Sage" IsChecked="{Binding UnpublishRemoved}" Margin="0,4,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Catégorie tarifaire publiée :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Width="40" Text="{Binding CatTarif}" ToolTip="N° de catégorie tarifaire Sage (1, 2, 3...) dont le prix est publié ; 0 = prix de vente de la fiche article"/>
+                                        <TextBlock Foreground="Gray" Text="0 = prix de vente de la fiche article" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Références jamais publiées (séparées par des virgules) :" Margin="0,8,0,2"/>
+                                    <TextBox Text="{Binding ExcludedRefs}" ToolTip="Articles techniques à ne pas mettre en vente : acompte, escompte, remise... Les articles de port et de frais sont toujours exclus."/>
+                                </StackPanel>
+                            </GroupBox>
+
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Enregistrer" Command="{Binding SaveCommand}"/>
                                 <Button Content="Enregistrer et tester" Command="{Binding TestCommand}" FontWeight="SemiBold"/>

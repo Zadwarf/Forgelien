@@ -148,6 +148,22 @@
 </table>
 <p>Un élément qui échoue part dans la <b>file de réessai</b> : il est retenté automatiquement (5, 15, 30 puis 60 minutes) puis passe en « action requise » après 5 essais.</p>
 
+<h3 id="articles-particuliers">Cas particuliers des articles Sage</h3>
+<table>
+  <tr><th>Dans Sage</th><th>Sur la boutique</th></tr>
+  <tr><td>Article à gamme (simple ou double : pierre, taille, longueur × maille...)</td><td>Produit variable : une variante par énuméré actif, avec la référence énumérée de Sage, le stock de l'énuméré et le prix de la grille de la catégorie tarifaire publiée. Un énuméré mis en sommeil n'est pas proposé. La commande revient dans Sage sur le bon énuméré.</td></tr>
+  <tr><td>Article à conditionnements (écrin de 4, de 12...)</td><td>Produit variable « Conditionnement » : à l'unité et un choix par conditionnement. Prix du conditionnement dans la grille, sinon prix unitaire × quantité ; stock en conditionnements entiers. La commande revient dans Sage sur le conditionnement vendu.</td></tr>
+  <tr><td>Article composé (nomenclature commerciale)</td><td>Stock calculé : nombre d'exemplaires réalisables avec le stock de ses composants.</td></tr>
+  <tr><td>Article facturé au poids</td><td>Prix d'une pièce = prix au poids × poids net ; dans Sage, la ligne retrouve le montant payé.</td></tr>
+  <tr><td>Prix TTC dans Sage, boutique en HT (ou l'inverse)</td><td>Prix converti avec le taux de TVA de l'article (compte de l'article, sinon de sa famille). Sans taux, l'article est refusé avec un message plutôt que publié à un prix faux.</td></tr>
+  <tr><td>Taux de TVA réduit (10 %, 5,5 %, 0 %)</td><td>Classe de taxe de la boutique choisie d'après le taux (réglage <code>TaxClasses</code> ; par défaut 20 % = standard, 10 et 5,5 % = taux réduit, 0 % = taux zéro). Vérifiez que ces classes ont leurs taux dans la boutique.</td></tr>
+  <tr><td>Catégorie tarifaire</td><td>« Catégorie tarifaire publiée » : son prix (HT ou TTC) remplace celui de la fiche article quand il est défini.</td></tr>
+  <tr><td>Article mis en sommeil, décoché « publié » ou exclu</td><td>Repassé en brouillon (jamais supprimé). Garde-fou : rien n'est retiré si plus d'un quart du catalogue disparaît d'un coup.</td></tr>
+  <tr><td>Articles de port, de frais, d'acompte, de remise...</td><td>Les articles de port et de frais des commandes ne sont jamais publiés ; ajoutez les autres dans « Références jamais publiées ».</td></tr>
+  <tr><td>Remise automatique du client dans Sage</td><td>Le prix payé sur la boutique fait foi : le prix unitaire de la ligne est corrigé pour retrouver le montant payé.</td></tr>
+  <tr><td>Article suivi en série ou en lot</td><td>Publié normalement. Les pièces web sont des commandes : le n° de série ou de lot se saisit dans Sage à la livraison.</td></tr>
+</table>
+
 <h2 id="controle">Contrôle des commandes</h2>
 <p>L'onglet <b>Contrôle des commandes</b> donne l'état de chaque flux sur la période choisie :</p>
 <p><span class="dot" style="background:var(--ok)"></span><b>vert</b> : tout est traité ;

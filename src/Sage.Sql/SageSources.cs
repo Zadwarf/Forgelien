@@ -5,9 +5,15 @@ using Sage.Mapping;
 
 namespace Sage.Sql;
 
-/// <summary>Articles Sage (lecture SQL + stock agrégé) vers produits canoniques.</summary>
-public sealed class SageProductSource(ArticleReader articles, StockReader stocks, ArticleFlowConfig config) : IProductSource
+/// <summary>Articles Sage (lecture SQL, stock agrégé, TVA, tarifs, gammes, conditionnements, composés) vers produits canoniques.</summary>
+/// <param name="alwaysExcluded">Références jamais publiées en plus de ArticleFlowConfig.ExcludedRefs (articles de port et de frais des commandes).</param>
+public sealed class SageProductSource(ArticleReader articles, StockReader stocks, ArticleFlowConfig config,
+    ArticleDetailsReader? details = null, IEnumerable<string>? alwaysExcluded = null) : IProductSource
 {
+    private readonly HashSet<string> _excluded = new(
+        config.ExcludedRefs.Concat(alwaysExcluded ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()),
+        StringComparer.OrdinalIgnoreCase);
+
     public async Task<IReadOnlyList<Product>> GetProductsAsync(CancellationToken ct)
     {
         var query = new ArticleQuery(
@@ -15,14 +21,33 @@ public sealed class SageProductSource(ArticleReader articles, StockReader stocks
             SimplesOnly: config.SimplesOnly,
             ExcludeSommeil: config.ExcludeSommeil,
             PublieOnly: config.PublieOnly,
-            MaxRows: config.MaxArticles);
+            MaxRows: config.MaxArticles,
+            AllowGammes: config.PublishVariants && details is not null);
 
-        var rows = await articles.SearchAsync(query, ct);
+        var rows = (await articles.SearchAsync(query, ct)).Where(a => !_excluded.Contains(a.AR_Ref.Trim())).ToList();
         var stock = await stocks.GetByArticleAsync(config.DepotNumbers, ct);
 
-        return rows
-            .Select(a => ArticleMapper.ToProduct(a, stock.GetValueOrDefault(a.AR_Ref.Trim()), config))
-            .ToList();
+        if (details is null)
+            return rows.Select(a => ArticleMapper.ToProduct(a, stock.GetValueOrDefault(a.AR_Ref.Trim()), config)).ToList();
+
+        var real = string.Equals(config.StockMode, "Reel", StringComparison.OrdinalIgnoreCase);
+        var vat = await details.GetVatRatesAsync(config.CatCompta, ct);
+        var prices = await details.GetCategoryPricesAsync(config.CatTarif, ct);
+        var composed = await details.GetComposedStockAsync(config.DepotNumbers, real, ct);
+        var gammes = config.PublishVariants ? await details.GetGammeVariantsAsync(config.CatTarif, config.DepotNumbers, ct) : new();
+        var conditions = config.PublishVariants ? await details.GetConditionsAsync(config.CatTarif, ct) : new();
+
+        return rows.Select(a =>
+        {
+            var r = a.AR_Ref.Trim();
+            var extras = new ArticleExtras(
+                vat.TryGetValue(r, out var v) ? v : null,
+                prices.TryGetValue(r, out var p) ? p : null,
+                composed.TryGetValue(r, out var c) ? c : null,
+                gammes.GetValueOrDefault(r),
+                conditions.GetValueOrDefault(r));
+            return ArticleMapper.ToProduct(a, stock.GetValueOrDefault(r), config, extras);
+        }).ToList();
     }
 }
 

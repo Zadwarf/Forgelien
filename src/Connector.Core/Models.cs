@@ -39,6 +39,20 @@ public sealed record Product(
     decimal? WeightKg,
     bool ManageStock,
     decimal StockQuantity,
+    string? Barcode,
+    decimal? VatRate = null,
+    IReadOnlyList<ProductVariant>? Variants = null);
+
+/// <summary>
+/// Variante d'un produit (énuméré de gamme ou conditionnement Sage) : sa propre référence, ses options
+/// (axe → valeur, ex. « Pierre » → « Rubis »), son prix et son stock.
+/// </summary>
+public sealed record ProductVariant(
+    string Sku,
+    IReadOnlyList<KeyValuePair<string, string>> Options,
+    decimal Price,
+    bool ManageStock,
+    decimal StockQuantity,
     string? Barcode);
 
 public enum OrderLineKind { Product, Fee }
@@ -97,4 +111,23 @@ public sealed record Order(
     decimal? AmountPaid = null)
 {
     public Buyer BuyerOrConsumer => Buyer ?? global::Connector.Core.Buyer.Consumer;
+}
+
+/// <summary>Conversion HT/TTC des prix publiés, d'après le taux de TVA de l'article dans Sage.</summary>
+public static class ProductPricing
+{
+    /// <summary>
+    /// Prix dans la convention de la boutique (HT ou TTC). Sans taux de TVA connu, un prix dans l'autre convention
+    /// est refusé plutôt que publié faux.
+    /// </summary>
+    public static decimal ForShop(decimal price, bool priceIncludesTax, decimal? vatRate, bool shopIncludesTax)
+    {
+        if (priceIncludesTax == shopIncludesTax) return price;
+        if (vatRate is not { } rate || rate < 0)
+            throw new RejectedException(
+                $"prix {(priceIncludesTax ? "TTC" : "HT")} dans Sage, boutique en {(shopIncludesTax ? "TTC" : "HT")}, " +
+                "et taux de TVA de l'article introuvable dans Sage (compte de l'article ou de sa famille) : conversion impossible");
+        var factor = 1m + rate / 100m;
+        return Math.Round(shopIncludesTax ? price * factor : price / factor, 2, MidpointRounding.AwayFromZero);
+    }
 }

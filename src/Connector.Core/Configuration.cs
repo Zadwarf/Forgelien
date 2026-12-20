@@ -254,6 +254,27 @@ public sealed class ArticleFlowConfig
     public decimal WeightToKgFactor { get; set; } = 1m;
 
     public int MaxArticles { get; set; } = 100_000;
+
+    /// <summary>Références jamais publiées (articles techniques : port, remise, acompte...). Les articles de port et de frais des commandes sont toujours exclus.</summary>
+    public List<string> ExcludedRefs { get; set; } = new();
+
+    /// <summary>Catégorie tarifaire dont le prix est publié (F_ARTCLIENT) quand elle en définit un ; 0 = prix de vente de la fiche article.</summary>
+    public int CatTarif { get; set; }
+
+    /// <summary>Catégorie comptable dont le taux de TVA est retenu (conversion HT/TTC, classe de taxe de la boutique).</summary>
+    public int CatCompta { get; set; } = 1;
+
+    /// <summary>Classe de taxe de la boutique par taux de TVA (« 20 » → "" = classe standard). Un taux absent : classe standard.</summary>
+    public Dictionary<string, string> TaxClasses { get; set; } = new()
+    {
+        ["20"] = "", ["10"] = "reduced-rate", ["5.5"] = "reduced-rate", ["2.1"] = "reduced-rate", ["0"] = "zero-rate"
+    };
+
+    /// <summary>Articles à gammes ou à conditionnements publiés comme produits à variantes (une variante par énuméré / conditionnement).</summary>
+    public bool PublishVariants { get; set; } = true;
+
+    /// <summary>Un article qui n'est plus à publier (mis en sommeil, décoché « publié », exclu) est repassé en brouillon dans la boutique.</summary>
+    public bool UnpublishRemoved { get; set; } = true;
 }
 
 public sealed class CustomerFlowConfig

@@ -130,6 +130,9 @@ public interface IInvoiceSender
 public interface IProductPublisher
 {
     Task<UpsertResult> UpsertAsync(Product product, string? knownExternalId, CancellationToken ct);
+
+    /// <summary>Retire de la vente un produit qui n'est plus à publier (brouillon, jamais supprimé). False : non géré ou introuvable.</summary>
+    Task<bool> UnpublishAsync(string externalId, CancellationToken ct) => Task.FromResult(false);
 }
 
 public interface ICustomerPublisher

@@ -64,6 +64,22 @@ public sealed class WooClient : IDisposable
     public Task<WooProduct> UpdateProductAsync(long id, WooProductWrite body, CancellationToken ct) =>
         SendAsync<WooProduct>(HttpMethod.Put, $"products/{id}", body, ct);
 
+    /// <summary>Variantes d'un produit variable (100 au plus par page).</summary>
+    public async Task<List<WooVariation>> GetVariationsAsync(long productId, CancellationToken ct)
+    {
+        var all = new List<WooVariation>();
+        for (var page = 1; ; page++)
+        {
+            var list = await GetAsync<List<WooVariation>>($"products/{productId}/variations?per_page=100&page={page}", ct) ?? new();
+            all.AddRange(list);
+            if (list.Count < 100) return all;
+        }
+    }
+
+    /// <summary>Création, mise à jour et suppression de variantes en un appel. Les erreurs par variante sont renvoyées dans la réponse.</summary>
+    public Task<WooVariationBatchResult> BatchVariationsAsync(long productId, WooVariationBatch body, CancellationToken ct) =>
+        SendAsync<WooVariationBatchResult>(HttpMethod.Post, $"products/{productId}/variations/batch", body, ct);
+
     // ---- Clients -----------------------------------------------------------------------------
 
     public async Task<WooCustomer?> FindCustomerByEmailAsync(string email, CancellationToken ct)

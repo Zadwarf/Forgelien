@@ -18,18 +18,21 @@ public sealed class SageReferentialFactory : IReferentialFactory
 
         var connections = new SqlServerConnectionFactory(sage.SqlConnectionString);
 
+        var details = new ArticleDetailsReader(connections);
+
         // En simulation, aucun accès aux Objets métiers : la lecture peut être validée sur un poste sans Sage installé.
         IOrderSink? sink = null;
         SageObjetsMetiersWriter? writer = null;
         if (context.Orders.Enabled)
         {
             if (context.DryRun) sink = new DryRunSink();
-            else sink = writer = new SageObjetsMetiersWriter(sage, context.Orders);
+            else sink = writer = new SageObjetsMetiersWriter(sage, context.Orders) { ResolveVariant = details.ResolveSku };
         }
 
         var adapter = new ReferentialAdapter
         {
-            Products = new SageProductSource(new ArticleReader(connections), new StockReader(connections), context.Articles),
+            Products = new SageProductSource(new ArticleReader(connections), new StockReader(connections), context.Articles, details,
+                [context.Orders.ShippingArticleRef, context.Orders.FeeArticleRef]),
             Customers = new SageCustomerSource(new CustomerReader(connections), context.Customers),
             Lookup = new SageLookup(connections),
             Orders = sink,

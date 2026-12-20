@@ -18,11 +18,12 @@ public sealed class ShopifyProductPublisher(ShopifyClient client, ArticleFlowCon
 
     public async Task<UpsertResult> UpsertAsync(Product product, string? knownExternalId, CancellationToken ct)
     {
-        // Pas de conversion HT/TTC en v1 : on refuse plutôt que de publier un prix faux.
-        if (_fields.Contains("price") && product.PriceIncludesTax != config.ShopPricesIncludeTax)
-            throw new RejectedException(
-                $"prix {(product.PriceIncludesTax ? "TTC" : "HT")} dans Sage mais boutique configurée " +
-                $"en {(config.ShopPricesIncludeTax ? "TTC" : "HT")} (ShopPricesIncludeTax)");
+        if (product.Variants is { Count: > 0 })
+            throw new RejectedException("article à gammes ou à conditionnements : les variantes ne sont pas encore publiées vers Shopify");
+
+        // Prix dans la convention de la boutique (HT ou TTC), converti avec le taux de TVA de l'article si besoin.
+        if (_fields.Contains("price") || knownExternalId is null)
+            product = product with { Price = ProductPricing.ForShop(product.Price, product.PriceIncludesTax, product.VatRate, config.ShopPricesIncludeTax), PriceIncludesTax = config.ShopPricesIncludeTax };
 
         // 1) Retrouver la variante : par identifiant connu (identifiant de produit), sinon par SKU.
         var existing = await FindVariantBySkuAsync(product.Sku, ct);

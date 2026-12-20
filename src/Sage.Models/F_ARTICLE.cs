@@ -23,6 +23,8 @@ public class F_ARTICLE
     public short AR_Gamme1 { get; set; }
     public short AR_Gamme2 { get; set; }
     public short AR_Nomencl { get; set; }
+    /// <summary>Conditionnement de vente (index P_CONDITIONNEMENT, 0 = aucun) : écrins, cartons... détaillés dans F_CONDITION.</summary>
+    public short AR_Condition { get; set; }
     public short AR_SuiviStock { get; set; }
 
     // Statuts

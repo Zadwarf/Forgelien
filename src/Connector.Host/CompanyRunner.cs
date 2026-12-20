@@ -57,7 +57,7 @@ internal static class CompanyRunner
                 var flow = new ProductSyncFlow(
                     Need(referential.Products, company, "Referential", "les articles"),
                     Need(shop.Products, company, "Shop", "la publication des articles"),
-                    store, journal, platform);
+                    store, journal, platform, company.Articles.UnpublishRemoved);
                 reports.Add(await flow.RunAsync(options.DryRun, options.Force, ct));
             }
 

@@ -111,6 +111,14 @@ public sealed class SetupViewModel : ObservableObject
     public string Souche { get => _souche; set => Set(ref _souche, value); }
     public string CompteCollectif { get => _compteCollectif; set => Set(ref _compteCollectif, value); }
 
+    // Articles : variantes, catégorie tarifaire publiée, retrait des articles plus publiés, références jamais publiées.
+    private bool _publishVariants = true, _unpublishRemoved = true;
+    private string _catTarif = "0", _excludedRefs = "";
+    public bool PublishVariants { get => _publishVariants; set => Set(ref _publishVariants, value); }
+    public bool UnpublishRemoved { get => _unpublishRemoved; set => Set(ref _unpublishRemoved, value); }
+    public string CatTarif { get => _catTarif; set => Set(ref _catTarif, value); }
+    public string ExcludedRefs { get => _excludedRefs; set => Set(ref _excludedRefs, value); }
+
     private static readonly string[] DetectionValues = { "Siret", "SiretOuTva", "SiretTvaOuSociete" };
 
     public bool IsShopify => string.Equals(ShopType, "shopify", StringComparison.OrdinalIgnoreCase);
@@ -190,6 +198,11 @@ public sealed class SetupViewModel : ObservableObject
         CreateBusinesses = O("B2B.CreateCustomerIfMissing") == "true";
         Souche = O("Souche");
         CompteCollectif = O("CompteCollectif");
+        var articles = editor.GetArticleOptions(company);
+        PublishVariants = articles.PublishVariants;
+        UnpublishRemoved = articles.UnpublishRemoved;
+        CatTarif = articles.CatTarif.ToString();
+        ExcludedRefs = articles.ExcludedRefs;
         RefreshCommands();
     }
 
@@ -344,6 +357,7 @@ public sealed class SetupViewModel : ObservableObject
         O("B2B.CreateCustomerIfMissing", CreateBusinesses ? "true" : "false");
         O("Souche", Souche.Trim());
         if (CompteCollectif.Trim() != "") O("CompteCollectif", CompteCollectif.Trim());
+        editor.SetArticleOptions(company, new ArticleOptions(PublishVariants, int.TryParse(CatTarif.Trim(), out var cat) ? cat : 0, UnpublishRemoved, ExcludedRefs));
 
         if (!Write(editor)) return false;
         _main.Reload();

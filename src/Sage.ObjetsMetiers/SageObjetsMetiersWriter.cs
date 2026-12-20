@@ -24,6 +24,12 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
     private BSCPTAApplication100c? _compta;
     private BSCIALApplication100c? _cial;
 
+    /// <summary>
+    /// Traduit une référence vendue qui n'est pas une référence d'article (énuméré de gamme, conditionnement) en article Sage
+    /// et énumérés / conditionnement à reprendre sur la ligne. Lecture SQL fournie par le référentiel ; null = articles simples seulement.
+    /// </summary>
+    public Func<string, SageLineArticle?>? ResolveVariant { get; init; }
+
     public Task<OrderSinkResult> CreateOrderAsync(OrderSinkRequest request, CancellationToken ct) =>
         _sta.RunAsync(() => CreateOrder(request), ct);
 
@@ -184,7 +190,7 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             foreach (var line in order.Lines)
             {
                 var reference = line.Kind == OrderLineKind.Fee ? orders.FeeArticleRef : line.Sku!;
-                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax);
+                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax, line.Kind == OrderLineKind.Product ? ResolveVariant : null);
             }
 
             if (order.ShippingExclTax != 0)
@@ -261,36 +267,102 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
         }
     }
 
-    private static void AddLine(BSCIALApplication100c cial, IBODocumentVente3 document, string articleRef, decimal quantity, decimal unitPriceExclTax)
+    private static void AddLine(BSCIALApplication100c cial, IBODocumentVente3 document, string articleRef, decimal quantity, decimal unitPriceExclTax,
+        Func<string, SageLineArticle?>? resolveVariant = null)
     {
         IBOArticle3? article = null;
         IBODocumentVenteLigne3? line = null;
+        object? enum1 = null, enum2 = null, cond = null;
         try
         {
+            // Référence de variante (énuméré de gamme, conditionnement) : on retrouve l'article et ce qui précise la ligne.
+            SageLineArticle? target = null;
+            if (resolveVariant is not null && !Exists(cial, articleRef))
+                target = resolveVariant(articleRef);
+            var reference = target?.ArticleRef ?? articleRef;
+
             try
             {
-                article = cial.FactoryArticle.ReadReference(articleRef);
+                article = cial.FactoryArticle.ReadReference(reference);
             }
             catch (COMException ex)
             {
-                throw new RejectedException($"article {articleRef} illisible dans Sage : {ex.Message}");
+                throw new RejectedException($"article {reference} illisible dans Sage : {ex.Message}");
             }
             if (article is null)
                 throw new RejectedException($"article inconnu dans Sage : {articleRef}");
 
             line = (IBODocumentVenteLigne3)document.FactoryDocumentLigne.Create();
-            line.SetDefaultArticle(article, (double)quantity);
+            if (target?.Condition is { } condition)
+            {
+                var c = FindCondition(article, condition)
+                        ?? throw new RejectedException($"conditionnement « {condition} » introuvable sur l'article {reference} (référence vendue : {articleRef})");
+                cond = c;
+                line.SetDefaultArticleConditionnement(c, (double)quantity);
+            }
+            else if (target?.Gamme1 is { } g1)
+            {
+                var e1 = FindEnum(article.FactoryArticleGammeEnum1, g1)
+                         ?? throw new RejectedException($"énuméré de gamme « {g1} » introuvable sur l'article {reference} (référence vendue : {articleRef})");
+                enum1 = e1;
+                if (target.Gamme2 is { } g2)
+                {
+                    var e2 = FindEnum(article.FactoryArticleGammeEnum2, g2)
+                             ?? throw new RejectedException($"énuméré de gamme « {g2} » introuvable sur l'article {reference} (référence vendue : {articleRef})");
+                    enum2 = e2;
+                    line.SetDefaultArticleDoubleGamme(e1, e2, (double)quantity);
+                }
+                else line.SetDefaultArticleMonoGamme(e1, (double)quantity);
+            }
+            else line.SetDefaultArticle(article, (double)quantity);
+
             // Article facturé au poids : Sage multiplie le prix unitaire par le poids net. Le prix web est un prix par pièce,
             // on le ramène au prix par unité de poids pour que le montant de la ligne soit celui payé sur la boutique.
             var price = (double)unitPriceExclTax;
             if (article.AR_FactPoids && article.AR_PoidsNet > 0) price = Math.Round(price / article.AR_PoidsNet, 6);
             line.DL_PrixUnitaire = price;
             line.Write();
+
+            // Le prix web est le prix final de la ligne. Si Sage a calculé autrement (conditionnement exprimé dans une autre
+            // unité, remise automatique du client...), le prix unitaire est corrigé pour retrouver le montant payé.
+            var expected = Math.Round((double)(quantity * unitPriceExclTax), 2);
+            var actual = line.DL_MontantHT;
+            if (expected > 0 && actual > 0 && Math.Abs(actual - expected) > 0.005)
+            {
+                line.DL_PrixUnitaire = Math.Round(price * expected / actual, 6);
+                line.Write();
+            }
         }
         finally
         {
-            Release(line, article);
+            Release(line, enum1, enum2, cond, article);
         }
+    }
+
+    private static bool Exists(BSCIALApplication100c cial, string reference)
+    {
+        try { return cial.FactoryArticle.ExistReference(reference); }
+        catch (COMException) { return false; }
+    }
+
+    private static IBOArticleCond3? FindCondition(IBOArticle3 article, string label)
+    {
+        foreach (IBOArticleCond3 c in article.FactoryArticleCond.List)
+        {
+            if (string.Equals(c.EC_Enumere?.Trim(), label, StringComparison.OrdinalIgnoreCase)) return c;
+            Release(c);
+        }
+        return null;
+    }
+
+    private static IBOArticleGammeEnum3? FindEnum(IBOArticleGammeEnumFactory factory, string value)
+    {
+        foreach (IBOArticleGammeEnum3 e in factory.List)
+        {
+            if (string.Equals(e.EG_Enumere?.Trim(), value, StringComparison.OrdinalIgnoreCase)) return e;
+            Release(e);
+        }
+        return null;
     }
 
     // ---- Clients -----------------------------------------------------------------------------
