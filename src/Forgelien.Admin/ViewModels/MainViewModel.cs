@@ -54,6 +54,11 @@ public sealed class MainViewModel : ObservableObject
 
     public string Status { get => _status; set => Set(ref _status, value); }
 
+    /// <summary>Version installée (numéro passé à la construction de l'installeur), affichée en bas de la fenêtre.</summary>
+    public string VersionText { get; } = "Forgelien " + (System.Reflection.Assembly.GetEntryAssembly()?
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "?");
+
     /// <summary>Dossier des bases SQLite de la société, d'après la configuration enregistrée.</summary>
     public string StoreDirectory()
     {

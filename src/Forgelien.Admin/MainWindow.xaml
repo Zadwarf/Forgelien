@@ -6,6 +6,9 @@
         WindowStartupLocation="CenterScreen">
     <DockPanel Margin="10">
 
+        <!-- Version installée -->
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}" Foreground="Gray" FontSize="11" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+
         <!-- Société et fichier de configuration -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock Text="Société :" VerticalAlignment="Center" Margin="0,0,6,0"/>
