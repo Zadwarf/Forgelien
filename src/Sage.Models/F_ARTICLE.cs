@@ -41,6 +41,8 @@ public class F_ARTICLE
 
     public short AR_UnitePoids { get; set; }
     public decimal AR_PoidsNet { get; set; }
+    /// <summary>1 = article facturé au poids : le montant de ligne vaut prix unitaire × poids net × quantité.</summary>
+    public short AR_FactPoids { get; set; }
     public decimal AR_PoidsBrut { get; set; }
 
     // Textes multilingues

@@ -169,6 +169,14 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
                 document.Souche = cial.FactorySoucheVente.ReadIntitule(orders.Souche.Trim())
                     ?? throw new RejectedException($"souche « {orders.Souche} » introuvable dans Sage (Orders.Souche)");
             if (request.WebNumber is not null) SetWebNumber(document, request.WebNumber);
+            // Le port de la commande web arrive en ligne (article de port) : pas de frais d'expédition ajoutés par Sage
+            // d'après le mode d'expédition du client (sinon ils seraient comptés deux fois).
+            string? feesWarning = null;
+            try { ((dynamic)document).FraisExpedition = 0d; }
+            catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or InvalidCastException)
+            {
+                feesWarning = $"frais d'expédition automatiques de Sage non retirés ({ex.Message}) : vérifiez le total de la pièce";
+            }
             document.SetDefaultDO_Piece();
             document.Write();
             documentWritten = true;
@@ -200,7 +208,8 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             }
 
             // Le total est contrôlé par le flux, qui le relit en SQL (DO_TotalTTC) : null ici.
-            return new OrderSinkResult(document.DO_Piece, null, paymentRecorded, paymentWarning);
+            var warning = string.Join(" ; ", new[] { feesWarning, paymentWarning }.Where(w => w is not null));
+            return new OrderSinkResult(document.DO_Piece, null, paymentRecorded, warning == "" ? null : warning);
         }
         catch
         {
@@ -271,7 +280,11 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
 
             line = (IBODocumentVenteLigne3)document.FactoryDocumentLigne.Create();
             line.SetDefaultArticle(article, (double)quantity);
-            line.DL_PrixUnitaire = (double)unitPriceExclTax;
+            // Article facturé au poids : Sage multiplie le prix unitaire par le poids net. Le prix web est un prix par pièce,
+            // on le ramène au prix par unité de poids pour que le montant de la ligne soit celui payé sur la boutique.
+            var price = (double)unitPriceExclTax;
+            if (article.AR_FactPoids && article.AR_PoidsNet > 0) price = Math.Round(price / article.AR_PoidsNet, 6);
+            line.DL_PrixUnitaire = price;
             line.Write();
         }
         finally

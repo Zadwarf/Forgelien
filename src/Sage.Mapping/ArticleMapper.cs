@@ -28,6 +28,9 @@ public static class ArticleMapper
 
         var barcode = string.IsNullOrWhiteSpace(a.AR_CodeBarre) ? null : a.AR_CodeBarre.Trim();
 
-        return new Product(sku, name, a.AR_PrixVen, a.AR_PrixTTC != 0, weight, manageStock, quantity, barcode);
+        // Article facturé au poids : AR_PrixVen est un prix par unité de poids ; une pièce coûte prix × poids net.
+        var price = a.AR_FactPoids != 0 && a.AR_PoidsNet > 0 ? Math.Round(a.AR_PrixVen * a.AR_PoidsNet, 2) : a.AR_PrixVen;
+
+        return new Product(sku, name, price, a.AR_PrixTTC != 0, weight, manageStock, quantity, barcode);
     }
 }

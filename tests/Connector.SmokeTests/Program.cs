@@ -44,6 +44,8 @@ var p2 = ArticleMapper.ToProduct(new F_ARTICLE { AR_Ref = "S1", AR_SuiviStock = 
 Check(!p2.ManageStock && p2.StockQuantity == 0 && p2.Name == "S1", "article non suivi : pas de stock, désignation = ref");
 var p3 = ArticleMapper.ToProduct(new F_ARTICLE { AR_Ref = "N1", AR_SuiviStock = 1 }, new ArticleStock { QteSto = 1, QteRes = 4 }, artCfg);
 Check(p3.StockQuantity == 0, "stock disponible négatif ramené à 0");
+var pw = ArticleMapper.ToProduct(new F_ARTICLE { AR_Ref = "CHSR10", AR_PrixVen = 25.20m, AR_PoidsNet = 1.8m, AR_FactPoids = 1, AR_SuiviStock = 2 }, new ArticleStock { QteSto = 3 }, artCfg);
+Check(pw.Price == 45.36m, "article facturé au poids : prix par pièce = prix × poids net (25,20 × 1,8 = 45,36)");
 
 // ---------------------------------------------------------------- faux serveur Woo
 var woo = new FakeWoo();
