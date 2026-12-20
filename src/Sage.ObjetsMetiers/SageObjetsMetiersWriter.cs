@@ -30,6 +30,9 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
     /// </summary>
     public Func<string, SageLineArticle?>? ResolveVariant { get; init; }
 
+    /// <summary>Taxes annexes d'un article (éco-contribution...) comprises dans le prix web ; Sage les ajoute à la ligne, elles sont donc retirées du prix unitaire.</summary>
+    public Func<string, ArticleLevy?>? LevyOf { get; init; }
+
     public Task<OrderSinkResult> CreateOrderAsync(OrderSinkRequest request, CancellationToken ct) =>
         _sta.RunAsync(() => CreateOrder(request), ct);
 
@@ -190,7 +193,8 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
             foreach (var line in order.Lines)
             {
                 var reference = line.Kind == OrderLineKind.Fee ? orders.FeeArticleRef : line.Sku!;
-                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax, line.Kind == OrderLineKind.Product ? ResolveVariant : null);
+                AddLine(cial, document, reference, line.Quantity, line.UnitPriceExclTax, line.Kind == OrderLineKind.Product ? ResolveVariant : null,
+                    line.Kind == OrderLineKind.Product ? LevyOf : null);
             }
 
             if (order.ShippingExclTax != 0)
@@ -268,7 +272,7 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
     }
 
     private static void AddLine(BSCIALApplication100c cial, IBODocumentVente3 document, string articleRef, decimal quantity, decimal unitPriceExclTax,
-        Func<string, SageLineArticle?>? resolveVariant = null)
+        Func<string, SageLineArticle?>? resolveVariant = null, Func<string, ArticleLevy?>? levyOf = null)
     {
         IBOArticle3? article = null;
         IBODocumentVenteLigne3? line = null;
@@ -325,7 +329,11 @@ public sealed class SageObjetsMetiersWriter(SageConfig sage, OrderFlowConfig ord
 
             // Le prix web est le prix final de la ligne. Si Sage a calculé autrement (conditionnement exprimé dans une autre
             // unité, remise automatique du client...), le prix unitaire est corrigé pour retrouver le montant payé.
-            var expected = Math.Round((double)(quantity * unitPriceExclTax), 2);
+            // Taxes annexes (éco-contribution...) : comprises dans le prix web, ajoutées par Sage en plus du HT de la ligne.
+            var paid = quantity * unitPriceExclTax;
+            if (levyOf?.Invoke(reference) is { } levy)
+                paid = (paid - levy.PerUnit * (decimal)line.DL_Qte) / (1m + levy.Percent / 100m);
+            var expected = Math.Round((double)paid, 2);
             var actual = line.DL_MontantHT;
             if (expected > 0 && actual > 0 && Math.Abs(actual - expected) > 0.005)
             {

@@ -235,6 +235,7 @@ DiagnosticHintTests.Run(Check);
 ConfigEditorBoolTests.Run(Check);
 SecretTests.Run(Check);
 await EdgeCaseTests.RunAsync(Check);
+LevyTests.Run(Check);
 SqlUnreachableHintTests.Run(Check);
 await RetryTests.RunAsync(Check);
 await SqliteRetryTests.RunAsync(Check);

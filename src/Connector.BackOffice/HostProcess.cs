@@ -85,7 +85,10 @@ public sealed class HostProcess(string exePath, string configPath)
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(exePath))!
+            WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(exePath))!,
+            // Forgelien.exe écrit en UTF-8 : sans cela, les accents arrivent avec la page de code de la console (é → ‚).
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
         };
         foreach (var a in arguments) info.ArgumentList.Add(a);
 

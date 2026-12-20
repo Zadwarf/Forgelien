@@ -43,6 +43,9 @@ public static class ArticleMapper
         var (basePrice, includesTax) = extras.CategoryPrice ?? (a.AR_PrixVen, a.AR_PrixTTC != 0);
         // Article facturé au poids : le prix Sage est un prix par unité de poids ; une pièce coûte prix × poids net.
         var price = PerPiece(a, basePrice);
+        // Taxes annexes (éco-contribution...) : ajoutées par Sage à la ligne, donc comprises dans le prix affiché sur la boutique.
+        decimal WithLevy(decimal p, decimal units) => AddLevy(p, units, includesTax, extras);
+        var levied = WithLevy(price, 1);
 
         IReadOnlyList<ProductVariant>? variants = null;
         if (cfg.PublishVariants)
@@ -51,7 +54,7 @@ public static class ArticleMapper
                 variants = gammes.Where(g => !g.Sommeil).Select(g => new ProductVariant(
                     g.Reference ?? VariantSku.Gamme(sku, g.No1, g.No2),
                     Options(g),
-                    g.Price is { } gp ? PerPiece(a, gp) : price,
+                    WithLevy(g.Price is { } gp ? PerPiece(a, gp) : price, 1),
                     a.AR_SuiviStock != 0,
                     a.AR_SuiviStock != 0 ? Whole(real ? g.QteSto : g.QteSto - g.QteRes) : 0,
                     g.Barcode)).ToList();
@@ -59,12 +62,12 @@ public static class ArticleMapper
             {
                 var list = new List<ProductVariant>
                 {
-                    new(VariantSku.Unit(sku), [new(ConditionAxis, UnitLabel)], price, manageStock, quantity, barcode)
+                    new(VariantSku.Unit(sku), [new(ConditionAxis, UnitLabel)], levied, manageStock, quantity, barcode)
                 };
                 list.AddRange(conditions.Select(c => new ProductVariant(
                     c.Reference ?? VariantSku.Condition(sku, c.No),
                     [new(ConditionAxis, c.Label)],
-                    c.Price ?? Math.Round(price * c.Quantity, 2),
+                    WithLevy(c.Price ?? Math.Round(price * c.Quantity, 2), c.Quantity),
                     manageStock,
                     manageStock ? Whole(quantity / c.Quantity) : 0,
                     c.Barcode)));
@@ -72,7 +75,7 @@ public static class ArticleMapper
             }
         }
 
-        return new Product(sku, name, price, includesTax, weight, manageStock, quantity, barcode, extras.VatRate,
+        return new Product(sku, name, levied, includesTax, weight, manageStock, quantity, barcode, extras.VatRate,
             variants is { Count: > 0 } ? variants : null);
     }
 
@@ -81,6 +84,15 @@ public static class ArticleMapper
         var options = new List<KeyValuePair<string, string>> { new(g.Axis1, g.Value1) };
         if (g.Axis2 is not null && g.Value2 is not null) options.Add(new(g.Axis2, g.Value2));
         return options;
+    }
+
+    private static decimal AddLevy(decimal price, decimal units, bool includesTax, ArticleExtras extras)
+    {
+        if (extras.Levy is not { } levy) return price;
+        // Prix TTC : la taxe annexe se calcule sur le HT et supporte la TVA.
+        var vat = includesTax ? 1m + (extras.VatRate ?? 0m) / 100m : 1m;
+        var ht = price / vat;
+        return Math.Round(price + (ht * levy.Percent / 100m + levy.PerUnit * units) * vat, 2);
     }
 
     private static decimal PerPiece(F_ARTICLE a, decimal price) =>

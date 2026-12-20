@@ -22,7 +22,23 @@ public sealed record ArticleExtras(
     (decimal Price, bool IncludesTax)? CategoryPrice = null,
     decimal? ComposedStock = null,
     IReadOnlyList<GammeVariant>? Gammes = null,
-    IReadOnlyList<ConditionVariant>? Conditions = null)
+    IReadOnlyList<ConditionVariant>? Conditions = null,
+    ArticleLevy? Levy = null)
 {
     public static readonly ArticleExtras None = new();
+}
+
+/// <summary>
+/// Taxes annexes d'un article (taxes 2 et 3 de sa catégorie comptable : éco-contribution, taxe parafiscale...), soumises à TVA.
+/// Sage les ajoute à la ligne ; la boutique ne les connaît pas, elles sont donc comprises dans le prix publié.
+/// </summary>
+/// <param name="Percent">Taux en % du prix HT (taxes au taux).</param>
+/// <param name="PerUnit">Montant par unité vendue (taxes à la quantité).</param>
+public sealed record ArticleLevy(decimal Percent, decimal PerUnit)
+{
+    /// <summary>Montant des taxes annexes pour un prix HT unitaire.</summary>
+    public decimal On(decimal priceExclTax) => Math.Round(priceExclTax * Percent / 100m + PerUnit, 4);
+
+    /// <summary>Prix HT hors taxes annexes, à partir d'un prix qui les comprend.</summary>
+    public decimal Remove(decimal priceWithLevy) => (priceWithLevy - PerUnit) / (1m + Percent / 100m);
 }

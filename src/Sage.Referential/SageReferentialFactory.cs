@@ -26,7 +26,7 @@ public sealed class SageReferentialFactory : IReferentialFactory
         if (context.Orders.Enabled)
         {
             if (context.DryRun) sink = new DryRunSink();
-            else sink = writer = new SageObjetsMetiersWriter(sage, context.Orders) { ResolveVariant = details.ResolveSku };
+            else sink = writer = new SageObjetsMetiersWriter(sage, context.Orders) { ResolveVariant = details.ResolveSku, LevyOf = r => details.GetLevy(r, context.Articles.CatCompta) };
         }
 
         var adapter = new ReferentialAdapter

@@ -105,3 +105,20 @@ static class EdgeCaseTests
               "retrait : garde-fou, rien retiré si une grande partie du catalogue disparaît d'un coup");
     }
 }
+
+static class LevyTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var cfg = new ArticleFlowConfig();
+        // SVMATETAN : 7040 HT + éco-contribution 0,4181 €/unité (taxe 2 à la quantité).
+        var p = ArticleMapper.ToProduct(new F_ARTICLE { AR_Ref = "SVMATETAN", AR_PrixVen = 7040m }, null, cfg,
+            new ArticleExtras(VatRate: 20m, Levy: new ArticleLevy(0m, 0.4181m)));
+        check(p.Price == 7040.42m, "taxe annexe : éco-contribution comprise dans le prix publié (7040 + 0,4181)");
+        var levy = new ArticleLevy(0.7m, 0m);
+        check(Math.Round(levy.Remove(100.70m), 2) == 100m && levy.On(100m) == 0.7m, "taxe annexe au taux : retirée du prix web à l'import (100,70 → 100)");
+        var cond = ArticleMapper.ToProduct(new F_ARTICLE { AR_Ref = "E", AR_PrixVen = 10m, AR_SuiviStock = 2, AR_Condition = 1 }, null, cfg,
+            new ArticleExtras(Levy: new ArticleLevy(0m, 0.5m), Conditions: [new(1, "Lot de 4", 4, null, null, null)]));
+        check(cond.Variants![1].Price == 42m, "taxe annexe à l'unité : comptée pour chaque pièce d'un conditionnement (4 × 10 + 4 × 0,5)");
+    }
+}

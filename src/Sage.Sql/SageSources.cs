@@ -36,6 +36,7 @@ public sealed class SageProductSource(ArticleReader articles, StockReader stocks
         var composed = await details.GetComposedStockAsync(config.DepotNumbers, real, ct);
         var gammes = config.PublishVariants ? await details.GetGammeVariantsAsync(config.CatTarif, config.DepotNumbers, ct) : new();
         var conditions = config.PublishVariants ? await details.GetConditionsAsync(config.CatTarif, ct) : new();
+        var levies = await details.GetLeviesAsync(config.CatCompta, ct);
 
         return rows.Select(a =>
         {
@@ -45,7 +46,8 @@ public sealed class SageProductSource(ArticleReader articles, StockReader stocks
                 prices.TryGetValue(r, out var p) ? p : null,
                 composed.TryGetValue(r, out var c) ? c : null,
                 gammes.GetValueOrDefault(r),
-                conditions.GetValueOrDefault(r));
+                conditions.GetValueOrDefault(r),
+                levies.GetValueOrDefault(r));
             return ArticleMapper.ToProduct(a, stock.GetValueOrDefault(r), config, extras);
         }).ToList();
     }

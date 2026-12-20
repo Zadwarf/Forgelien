@@ -26,6 +26,40 @@ public sealed class ArticleDetailsReader(ISageConnectionFactory connections)
         return ToDictionary(rows, r => r.Value);
     }
 
+    // Taxes 2 et 3 non TVA (TA_Type 2 = sur HT, 3 = sur TTC, 4 = au poids) de la fiche comptable de l'article, sinon de sa famille.
+    // TA_TTaux : 0 = taux en %, 2 = montant à l'unité (au poids : par unité de poids net).
+    private const string LevySql = """
+        SELECT a.AR_Ref AS Ref,
+               SUM(CASE WHEN t.TA_TTaux = 0 THEN t.TA_Taux ELSE 0 END) AS Value,
+               SUM(CASE WHEN t.TA_TTaux = 2 THEN t.TA_Taux * (CASE WHEN t.TA_Type = 4 THEN a.AR_PoidsNet ELSE 1 END) ELSE 0 END) AS Value2
+        FROM F_ARTICLE a
+        LEFT JOIN F_ARTCOMPTA ac ON ac.AR_Ref = a.AR_Ref AND ac.ACP_Type = 0 AND ac.ACP_Champ = @cat
+        LEFT JOIN F_FAMCOMPTA fc ON fc.FA_CodeFamille = a.FA_CodeFamille AND fc.FCP_Type = 0 AND fc.FCP_Champ = @cat
+        CROSS APPLY (VALUES (CASE WHEN ac.AR_Ref IS NOT NULL THEN ac.ACP_ComptaCPT_Taxe2 ELSE fc.FCP_ComptaCPT_Taxe2 END),
+                            (CASE WHEN ac.AR_Ref IS NOT NULL THEN ac.ACP_ComptaCPT_Taxe3 ELSE fc.FCP_ComptaCPT_Taxe3 END)) x(Code)
+        JOIN F_TAXE t ON t.TA_Code = x.Code AND t.TA_Type IN (2, 3, 4)
+        {WHERE}
+        GROUP BY a.AR_Ref
+        """;
+
+    /// <summary>Taxes annexes (éco-contribution, taxes parafiscales) des articles qui en ont, pour la catégorie comptable.</summary>
+    public async Task<Dictionary<string, ArticleLevy>> GetLeviesAsync(int catCompta, CancellationToken ct)
+    {
+        await using var cn = connections.Create();
+        await cn.OpenAsync(ct);
+        var rows = await cn.QueryAsync<RefValue>(new CommandDefinition(LevySql.Replace("{WHERE}", ""), new { cat = catCompta }, cancellationToken: ct));
+        return ToDictionary(rows.Where(r => r.Value != 0 || r.Value2 != 0), r => new ArticleLevy(r.Value, r.Value2));
+    }
+
+    /// <summary>Taxes annexes d'un article (lecture à l'import d'une commande), ou null s'il n'en a pas.</summary>
+    public ArticleLevy? GetLevy(string arRef, int catCompta)
+    {
+        using var cn = connections.Create();
+        cn.Open();
+        var r = cn.QueryFirstOrDefault<RefValue>(LevySql.Replace("{WHERE}", "WHERE a.AR_Ref = @r"), new { cat = catCompta, r = arRef.Trim() });
+        return r is null || (r.Value == 0 && r.Value2 == 0) ? null : new ArticleLevy(r.Value, r.Value2);
+    }
+
     /// <summary>Prix de vente définis pour la catégorie tarifaire (F_ARTCLIENT, AC_PrixVen non nul), HT ou TTC.</summary>
     public async Task<Dictionary<string, (decimal Price, bool IncludesTax)>> GetCategoryPricesAsync(int catTarif, CancellationToken ct)
     {
@@ -167,7 +201,7 @@ public sealed class ArticleDetailsReader(ISageConnectionFactory connections)
     }
 
     // Lignes de lecture (propriétés plutôt que constructeur : Dapper convertit les types SQL sans exiger une correspondance exacte).
-    private sealed class RefValue { public string Ref { get; set; } = ""; public decimal Value { get; set; } public bool Flag { get; set; } }
+    private sealed class RefValue { public string Ref { get; set; } = ""; public decimal Value { get; set; } public decimal Value2 { get; set; } public bool Flag { get; set; } }
 
     private sealed class LineRow { public string Ref { get; set; } = ""; public string? Value1 { get; set; } public string? Value2 { get; set; } }
 

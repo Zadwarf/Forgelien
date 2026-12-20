@@ -25,6 +25,9 @@ const string Usage = """
                       frais configurés s'ils manquent (rien n'est modifié s'ils existent). Avec --json comme --diagnostic.
     """;
 
+// Sortie en UTF-8 (sans BOM) : l'administration relit cette sortie, les accents doivent arriver intacts.
+try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch (IOException) { /* pas de console (tâche planifiée) */ }
+
 var allFlows = new[] { CustomerSyncFlow.FlowName, ProductSyncFlow.FlowName, OrderImportFlow.FlowName, SettlementFlow.FlowName, InvoiceFlow.FlowName };
 
 string configPath = Path.Combine(AppContext.BaseDirectory, "Config.json");
