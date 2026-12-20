@@ -13,13 +13,17 @@ public sealed class ProductSyncFlow(
     public const string FlowName = "articles";
     private const string Entity = "product";
 
-    public async Task<FlowReport> RunAsync(bool dryRun, bool force, CancellationToken ct)
+    /// <param name="onlySkus">Si renseigné, seuls ces articles sont traités (stock après l'import de commandes).</param>
+    public async Task<FlowReport> RunAsync(bool dryRun, bool force, CancellationToken ct, IReadOnlySet<string>? onlySkus = null)
     {
         var report = new FlowReport(FlowName);
         var breaker = new CircuitBreaker();
 
         var products = await source.GetProductsAsync(ct);
-        journal.Write(JournalLevel.Info, FlowName, "", $"{products.Count} article(s) lus dans Sage.");
+        if (onlySkus is not null) products = products.Where(p => onlySkus.Contains(p.Sku)).ToList();
+        journal.Write(JournalLevel.Info, FlowName, "", onlySkus is null
+            ? $"{products.Count} article(s) lus dans Sage."
+            : $"Stock après import des commandes : {products.Count} article(s) relus dans Sage.");
 
         foreach (var product in products)
         {

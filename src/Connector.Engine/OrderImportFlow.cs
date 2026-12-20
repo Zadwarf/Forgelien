@@ -36,6 +36,9 @@ public sealed class OrderImportFlow(
 {
     public const string FlowName = "commandes";
 
+    /// <summary>Références des articles des commandes importées pendant ce passage (stock à renvoyer à la boutique).</summary>
+    public HashSet<string> ImportedSkus { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Entité de correspondance des commandes importées (clé : numéro de pièce Sage).</summary>
     public const string OrderEntity = "order";
 
@@ -196,6 +199,8 @@ public sealed class OrderImportFlow(
                     $"Importée : pièce {result.DocumentNumber}" + (result.PaymentRecorded ? " (règlement enregistré)." : "."));
                 report.Created++;
                 breaker.Success();
+                foreach (var line in order.Lines)
+                    if (!string.IsNullOrWhiteSpace(line.Sku)) ImportedSkus.Add(line.Sku.Trim());
 
                 // 6) Marquage côté boutique. Un échec ici n'annule rien : la correspondance existe déjà,
                 //    la commande sera simplement re-marquée au prochain passage.

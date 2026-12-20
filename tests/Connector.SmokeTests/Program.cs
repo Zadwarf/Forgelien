@@ -88,6 +88,12 @@ woo.Reset();
 var rDry = await new ProductSyncFlow(source, publisher, dry, journal, "woo").RunAsync(true, false, cts);
 Check(woo.Requests.Count == 0 && rDry.Skipped == 1, "articles : simulation = aucun appel API");
 
+source.Products = new[] { new Product("A1", "Café", 12.5m, false, 0.25m, true, 7m, null), new Product("B2", "Thé", 5m, false, null, true, 3m, null) };
+woo.Reset();
+var rOnly = await flow.RunAsync(false, false, cts, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "a1" });
+Check(rOnly.Updated == 1 && rOnly.Created == 0 && woo.Requests.Count(r => r.Method != "GET") == 1 && woo.Requests.Any(r => r.Method == "PUT" && r.Body.Contains("\"stock_quantity\":7")),
+      "articles après import de commandes : seul l'article commandé est relu et son stock renvoyé");
+
 // ---------------------------------------------------------------- flux clients
 woo.Reset();
 var cMap = new MemoryMap();

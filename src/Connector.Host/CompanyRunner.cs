@@ -72,6 +72,16 @@ internal static class CompanyRunner
                     trackInvoices: company.Invoices.Enabled,
                     retries: store);
                 reports.Add(await flow.RunAsync(options.DryRun, ct));
+
+                // Stock des articles commandés renvoyé tout de suite : la commande vient de réserver ou de sortir du stock dans Sage.
+                if (!options.DryRun && flow.ImportedSkus.Count > 0 && company.Articles.Enabled && referential.Products is { } source && shop.Products is { } publisher)
+                {
+                    var refresh = await new ProductSyncFlow(source, publisher, store, journal, platform)
+                        .RunAsync(dryRun: false, force: false, ct, flow.ImportedSkus);
+                    var articles = reports.FirstOrDefault(r => r.Flow == ProductSyncFlow.FlowName);
+                    if (articles is null) reports.Add(refresh);
+                    else { articles.Updated += refresh.Updated; articles.Created += refresh.Created; articles.Errors += refresh.Errors; }
+                }
             }
 
             // Règlements B2B : les commandes importées sans paiement sont marquées payées dans la boutique quand Sage constate le règlement.
