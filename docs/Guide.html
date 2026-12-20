@@ -71,7 +71,7 @@
   <li>importe les <b>commandes</b> web dans Sage (bon de commande par défaut), avec le numéro de commande web dans la zone <code>DO_NoWeb</code> de la pièce : une commande n'est jamais créée deux fois ;</li>
   <li>en option : envoie les <b>clients</b>, enregistre les <b>règlements</b> et envoie les <b>factures</b> par e-mail.</li>
 </ul>
-<p>Le programme <b>SageConnectorAdmin</b> (raccourci « Forgelien – Administration ») sert à tout régler et à surveiller : aucune modification de fichier n'est nécessaire.</p>
+<p>Le programme <b>ForgelienAdmin</b> (raccourci « Forgelien – Administration ») sert à tout régler et à surveiller : aucune modification de fichier n'est nécessaire.</p>
 
 <h2 id="prerequis">Prérequis</h2>
 <table>
@@ -88,7 +88,7 @@
 <ol>
   <li>Lancez <code>Forgelien-Setup-&lt;version&gt;.exe</code> en administrateur.</li>
   <li>Suivez l'assistant : dossier d'installation (<code>C:\Forgelien</code> par défaut), fichier de licence (facultatif à ce stade), puis, si vous cochez la synchronisation automatique, le compte Windows qui l'exécutera, son mot de passe et la fréquence en minutes.</li>
-  <li>La tâche planifiée <b>SageConnector</b> est créée <b>désactivée</b> : rien ne se passe tant que vous ne l'avez pas activée dans « Mise en service ».</li>
+  <li>La tâche planifiée <b>Forgelien</b> est créée <b>désactivée</b> : rien ne se passe tant que vous ne l'avez pas activée dans « Mise en service ».</li>
   <li>À la fin, l'administration s'ouvre sur l'onglet <b>Mise en service</b>.</li>
 </ol>
 <div class="box warn">Si la création de la tâche échoue (mot de passe erroné le plus souvent), le détail est dans <code>C:\Forgelien\install.log</code>. Relancez l'installeur ou activez la tâche plus tard depuis « Mise en service ».</div>
@@ -172,7 +172,7 @@
 <p>L'onglet <b>Diagnostic</b> (et le bouton « Tester » de la mise en service) contrôle tout sans rien écrire. Chaque problème est accompagné d'un <b>code</b> (voir le <a href="#catalogue">catalogue</a>), de sa cause probable et de la correction.</p>
 <p><b>Exporter</b> enregistre le résultat en page HTML ou en texte, avec la date, le nom du poste, le compte Windows et la version du connecteur : c'est le document à joindre à une demande d'assistance.</p>
 <p>En ligne de commande, depuis le dossier d'installation :</p>
-<pre><code>SageConnector.exe --company MASOCIETE --diagnostic</code></pre>
+<pre><code>Forgelien.exe --company MASOCIETE --diagnostic</code></pre>
 
 <h2 id="catalogue">Catalogue des erreurs</h2>
 <p>Codes affichés par le diagnostic. Le lien depuis l'application ouvre directement la bonne fiche.</p>
@@ -301,7 +301,7 @@
   <p><b>À faire :</b> ouvrez « Suivi des flux », corrigez la cause indiquée puis « Réessayer au prochain passage ».</p></div>
 <div class="err-card" id="err-EXEC"><span class="code">EXEC</span><span class="chk">Exécution du diagnostic</span>
   <p><b>Cause :</b> le programme du connecteur n'a pas pu être lancé ou a échoué.</p>
-  <p><b>À faire :</b> vérifiez que SageConnector.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » &gt; Enregistrer).</p></div>
+  <p><b>À faire :</b> vérifiez que Forgelien.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » &gt; Enregistrer).</p></div>
 
 <h2 id="faq">Questions fréquentes</h2>
 <details><summary>Sur quel poste installer le connecteur ?</summary>

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {

@@ -6,10 +6,10 @@ using Connector.Host;
 // 3 = licence absente, invalide ou échue (aucun flux exécuté).
 
 const string Usage = """
-    Forgelien (SageConnector.exe) - synchronisation référentiel (Sage 100c) / boutiques (WooCommerce, Shopify...)
+    Forgelien.exe - synchronisation référentiel (Sage 100c) / boutiques (WooCommerce, Shopify...)
 
     Utilisation :
-      SageConnector [--config Config.json] [--company NOM] [--flow clients,articles,commandes,reglements,factures|all]
+      Forgelien [--config Config.json] [--company NOM] [--flow clients,articles,commandes,reglements,factures|all]
                     [--dry-run] [--force] [--license-info] [--payments] [--diagnostic [--json]]
 
       --config    Fichier de configuration (défaut : Config.json à côté de l'exécutable).

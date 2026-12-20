@@ -6,7 +6,7 @@ using Microsoft.Win32;
 using System.Windows.Media;
 using Connector.Core;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 public sealed class DiagnosticRow(DiagnosticResult result)
 {

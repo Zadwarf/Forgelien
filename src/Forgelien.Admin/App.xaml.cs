@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Markup;
-using SageConnector.Wpf.ViewModels;
+using Forgelien.Admin.ViewModels;
 
-namespace SageConnector.Wpf;
+namespace Forgelien.Admin;
 
 public partial class App : Application
 {

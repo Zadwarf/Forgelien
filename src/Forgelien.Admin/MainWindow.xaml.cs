@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace SageConnector.Wpf;
+namespace Forgelien.Admin;
 
 public partial class MainWindow : Window
 {

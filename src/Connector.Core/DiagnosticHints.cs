@@ -153,7 +153,7 @@ public static class DiagnosticHints
             "Ouvrez « Suivi des flux » : chaque élément indique sa cause. Corrigez-la puis cliquez sur « Réessayer au prochain passage »."),
         new("EXEC", "Exécution du diagnostic", null,
             "Le programme du connecteur n'a pas pu être lancé ou a échoué.",
-            "Vérifiez que SageConnector.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » > Enregistrer)."),
+            "Vérifiez que Forgelien.exe est présent dans le dossier d'installation et que la configuration est valide (« Mise en service » > Enregistrer)."),
     };
 
     private const string SqlUnreachableCause = "Le serveur SQL n'est pas joignable : service SQL Server arrêté, ou nom de serveur ou d'instance incorrect.";

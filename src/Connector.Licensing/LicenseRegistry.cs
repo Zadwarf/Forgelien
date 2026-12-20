@@ -132,7 +132,7 @@ public static class LicenseRegistry
         var sb = new StringBuilder();
         sb.Append($$"""
             <!DOCTYPE html>
-            <html lang="fr"><head><meta charset="utf-8"><title>Suivi des licences SageConnector</title>
+            <html lang="fr"><head><meta charset="utf-8"><title>Suivi des licences Forgelien</title>
             <style>
               body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1d2433;background:#f6f7f9}
               h1{font-size:20px;margin:0 0 4px} .sub{color:#667085;margin-bottom:20px}
@@ -145,7 +145,7 @@ public static class LicenseRegistry
               .tag{padding:2px 8px;border-radius:10px;font-size:12px} .ok{background:#dcfae6;color:#067647}
               .warn{background:#fef0c7;color:#93370d} .ko{background:#fee4e2;color:#b42318}
             </style></head><body>
-            <h1>Suivi des licences SageConnector</h1>
+            <h1>Suivi des licences Forgelien</h1>
             <div class="sub">Au {{s.AtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm", fr)}}, d'après le registre des licences émises (ce qui a été émis, pas ce qui tourne chez les clients).</div>
             <div class="kpis">
               <div class="kpi"><b>{{s.Active}}</b><span>licences actives</span></div>

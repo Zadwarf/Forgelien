@@ -1,13 +1,13 @@
 ﻿; Installeur .exe (Inno Setup 6), compilé par deploy\build.ps1 si Inno Setup est installé.
 ; Assistant : dossier, licence, compte Windows de la synchronisation, fréquence. Il copie les fichiers, crée le raccourci
-; et un désinstalleur, puis lance Install-SageConnector.ps1 -FilesInstalled pour la configuration vierge, les droits du
+; et un désinstalleur, puis lance Install-Forgelien.ps1 -FilesInstalled pour la configuration vierge, les droits du
 ; dossier et la tâche planifiée (créée désactivée). La suite se fait dans l'administration, onglet « Mise en service ».
 
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
 #ifndef SourceDir
-  #error SourceDir doit pointer vers le dossier publié (deploy\out\SageConnector-<version>)
+  #error SourceDir doit pointer vers le dossier publié (deploy\out\Forgelien-<version>)
 #endif
 
 [Setup]
@@ -28,7 +28,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=Forgelien
-UninstallDisplayIcon={app}\SageConnectorAdmin.exe
+UninstallDisplayIcon={app}\ForgelienAdmin.exe
 SetupLogging=yes
 SetupIconFile=..\assets\brand\forgelien.ico
 WizardImageFile=..\assets\brand\wizard-large.bmp
@@ -52,17 +52,17 @@ Source: "{#SourceDir}\BackOffice.json"; DestDir: "{app}"; Flags: onlyifdoesntexi
 Name: "{app}\data"
 
 [Icons]
-Name: "{autoprograms}\Forgelien - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Forgelien - Administration"; Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\Forgelien - Administration"; Filename: "{app}\ForgelienAdmin.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Forgelien - Administration"; Filename: "{app}\ForgelienAdmin.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 Name: "{autoprograms}\Forgelien - Guide d'utilisation"; Filename: "{app}\docs\Guide.html"
 
 [Run]
-Filename: "{app}\SageConnectorAdmin.exe"; WorkingDir: "{app}"; Description: "Ouvrir l'administration (Mise en service)"; \
+Filename: "{app}\ForgelienAdmin.exe"; WorkingDir: "{app}"; Description: "Ouvrir l'administration (Mise en service)"; \
   Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Unregister-ScheduledTask -TaskName 'SageConnector' -Confirm:$false -ErrorAction SilentlyContinue"""; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Unregister-ScheduledTask -TaskName 'Forgelien' -Confirm:$false -ErrorAction SilentlyContinue"""; \
   Flags: runhidden waituntilterminated; RunOnceId: "RemoveTask"
 
 [UninstallDelete]
@@ -164,7 +164,7 @@ var
 begin
   if CurStep <> ssPostInstall then Exit;
 
-  Params := '-NoProfile -ExecutionPolicy Bypass -File ' + Quote(ExpandConstant('{app}\Install-SageConnector.ps1'))
+  Params := '-NoProfile -ExecutionPolicy Bypass -File ' + Quote(ExpandConstant('{app}\Install-Forgelien.ps1'))
     + ' -InstallDir ' + Quote(ExpandConstant('{app}')) + ' -FilesInstalled';
   if LicensePage.Values[0] <> '' then
     Params := Params + ' -LicenseFile ' + Quote(LicensePage.Values[0]);

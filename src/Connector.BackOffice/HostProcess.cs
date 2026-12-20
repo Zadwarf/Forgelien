@@ -19,7 +19,7 @@ public sealed record HostRunResult(int ExitCode, string Output, string Error)
 }
 
 /// <summary>
-/// Lance l'exécutable du connecteur (SageConnector.exe) : l'interface ne contient aucune logique de synchronisation, et un
+/// Lance l'exécutable du connecteur (Forgelien.exe) : l'interface ne contient aucune logique de synchronisation, et un
 /// passage lancé depuis l'interface prend le même verrou et les mêmes garde-fous qu'un passage de la tâche planifiée.
 /// </summary>
 public sealed class HostProcess(string exePath, string configPath)

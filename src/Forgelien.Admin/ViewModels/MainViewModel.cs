@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using Connector.BackOffice;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 public sealed class MainViewModel : ObservableObject
 {

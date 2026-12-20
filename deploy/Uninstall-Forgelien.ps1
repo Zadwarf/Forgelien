@@ -1,20 +1,20 @@
 ﻿<#
 .SYNOPSIS
-  Désinstalle SageConnector : tâche planifiée et raccourci. Les fichiers ne sont supprimés qu'avec -RemoveFiles,
+  Désinstalle Forgelien : tâche planifiée et raccourci. Les fichiers ne sont supprimés qu'avec -RemoveFiles,
   et la configuration, la licence et les données (journal, correspondances) seulement avec -RemoveData.
 #>
 param(
-    [string]$InstallDir = "C:\SageConnector",
+    [string]$InstallDir = "C:\Forgelien",
     [switch]$RemoveFiles,
     [switch]$RemoveData
 )
 
 $ErrorActionPreference = "Stop"
-if (Get-ScheduledTask -TaskName "SageConnector" -ErrorAction SilentlyContinue) {
-    Unregister-ScheduledTask -TaskName "SageConnector" -Confirm:$false
+if (Get-ScheduledTask -TaskName "Forgelien" -ErrorAction SilentlyContinue) {
+    Unregister-ScheduledTask -TaskName "Forgelien" -Confirm:$false
     Write-Host "Tâche planifiée supprimée."
 }
-$shortcut = Join-Path ([Environment]::GetFolderPath("CommonStartMenu")) "Programs\SageConnector - Administration.lnk"
+$shortcut = Join-Path ([Environment]::GetFolderPath("CommonStartMenu")) "Programs\Forgelien - Administration.lnk"
 if (Test-Path $shortcut) { Remove-Item $shortcut -Force }
 
 if ($RemoveFiles -and (Test-Path $InstallDir)) {

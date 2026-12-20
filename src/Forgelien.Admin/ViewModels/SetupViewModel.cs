@@ -7,7 +7,7 @@ using System.Windows.Media;
 using Connector.BackOffice;
 using Microsoft.Win32;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 /// <summary>
 /// Écran « Mise en service » : tout ce qu'il faut pour démarrer chez un client sans ouvrir un fichier. 1. la licence,
@@ -226,7 +226,7 @@ public sealed class SetupViewModel : ObservableObject
     private async Task ImportLicenseAsync()
     {
         var editor = EnsureEditor();
-        var dialog = new OpenFileDialog { Title = "Fichier de licence SageConnector", Filter = "Licence SageConnector (*.lic)|*.lic|Tous les fichiers (*.*)|*.*" };
+        var dialog = new OpenFileDialog { Title = "Fichier de licence Forgelien", Filter = "Licence Forgelien (*.lic)|*.lic|Tous les fichiers (*.*)|*.*" };
         if (dialog.ShowDialog() != true) return;
 
         var target = editor.LicensePath;

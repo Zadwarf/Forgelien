@@ -27,10 +27,10 @@ La boutique de test est en http : WooCommerce n'y accepte les clés REST passée
 
 ## 3. Lancer le connecteur
 
-1. Copier `Config.poc.example.json` en `Config.json` à côté de `SageConnector.exe`, adapter les chemins Sage.
+1. Copier `Config.poc.example.json` en `Config.json` à côté de `Forgelien.exe`, adapter les chemins Sage.
 2. Dans la société Sage de test : articles avec `AR_Publie`, une référence `PORT`, le client « WEB ».
 3. Toujours commencer par une simulation :
-   `SageConnector.exe --dry-run` puis sans l'option.
+   `Forgelien.exe --dry-run` puis sans l'option.
 4. Licence de test : `Connector.LicenseTool keygen`, puis `issue` avec la société `POC_WOO`
    (voir README principal, section Licence).
 

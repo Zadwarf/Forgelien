@@ -14,7 +14,7 @@
 
 1. Lancer **`Forgelien-Setup-<version>.exe`** (droits administrateur demandés) et suivre l'assistant :
    dossier (`C:\Forgelien`), fichier de licence (facultatif), compte Windows de la synchronisation et son mot de passe,
-   fréquence en minutes. La tâche planifiée **SageConnector** est créée désactivée.
+   fréquence en minutes. La tâche planifiée **Forgelien** est créée désactivée.
 2. À la fin, l'administration s'ouvre sur l'onglet **Mise en service** :
    1. **Licence** : importer le fichier `.lic` s'il n'a pas été donné à l'assistant ;
    2. **Société** : l'ajouter (nom et type de boutique), puis renseigner Sage (serveur SQL, base, fichiers `.mae`/`.gcm`
@@ -24,9 +24,9 @@
    4. onglet **Suivi des flux** : **Simuler un passage** (rien n'est écrit), contrôler le journal ;
    5. **Synchronisation automatique** : **Activer**.
 
-Sans l'installeur `.exe` (zip seul) : décompresser `SageConnector-<version>.zip` et double-cliquer sur **`Installer.cmd`**.
+Sans l'installeur `.exe` (zip seul) : décompresser `Forgelien-<version>.zip` et double-cliquer sur **`Installer.cmd`**.
 Options en ligne de commande :
-`Install-SageConnector.ps1 -InstallDir C:\SageConnector -LicenseFile D:\CLIENT-001.lic -IntervalMinutes 10 -TaskUser PC\compte`
+`Install-Forgelien.ps1 -InstallDir C:\Forgelien -LicenseFile D:\CLIENT-001.lic -IntervalMinutes 10 -TaskUser PC\compte`
 
 En cas d'échec de la création de la tâche (mot de passe erroné le plus souvent), le détail est dans
 `C:\Forgelien\install.log` (dossier choisi dans l'assistant) ; relancer l'installeur.
@@ -40,5 +40,5 @@ Relancer l'installeur (ou `Installer.cmd`) avec la nouvelle version : `Config.js
 
 Installé avec le `.exe` : **Paramètres > Applications > Forgelien > Désinstaller** (retire la tâche et le programme,
 garde configuration, licence et données). Installé avec le zip :
-`C:\SageConnector\Uninstall-SageConnector.ps1` retire la tâche et le raccourci. `-RemoveFiles` supprime le programme en
+`C:\Forgelien\Uninstall-Forgelien.ps1` retire la tâche et le raccourci. `-RemoveFiles` supprime le programme en
 gardant configuration, licence et données ; `-RemoveFiles -RemoveData` supprime tout.

@@ -2,8 +2,8 @@
 
 # Forgelien : connecteur Sage 100c / boutiques (WooCommerce, Shopify, ...)
 
-Forgelien est édité par Nain Dépendant (micro-entreprise). Le code et les exécutables gardent leurs noms techniques
-(`SageConnector.exe`, `SageConnectorAdmin.exe`, espaces de noms `Connector.*`) ; seul le nom affiché change.
+Forgelien est édité par Nain Dépendant (micro-entreprise). Exécutables : `Forgelien.exe` (synchronisation, tâche planifiée
+« Forgelien ») et `ForgelienAdmin.exe` (administration) ; les bibliothèques gardent les espaces de noms `Connector.*`.
 Les images de la marque sont dans `assets/brand` (`build-brand.ps1` les régénère à partir des SVG).
 
 Trois flux, pilotés par `Config.json`, une base SQLite par société pour l'idempotence et le journal.
@@ -52,9 +52,9 @@ Un plugin se présente par une **fabrique** (`IReferentialFactory` ou `IChannelF
 | `Sage.Mapping`, `Sage.Models` | POCO fidèles aux tables, conversion vers le canonique, `SageConfig` | aucune |
 | `Connector.Licensing` | Licence signée (ECDSA P-256), contrôle de période et de couverture, renouvellement en ligne | aucune |
 | `Connector.LicenseTool` | **Outil de l'émetteur** (clé privée) : génère les clés, émet et inspecte les licences. Ne jamais livrer aux clients | aucune |
-| `Connector.Host` | Exécutable `SageConnector.exe`, registre des plugins, contrôle de licence, `--diagnostic` | tout ce qui précède |
+| `Connector.Host` | Exécutable `Forgelien.exe`, registre des plugins, contrôle de licence, `--diagnostic` | tout ce qui précède |
 | `Connector.BackOffice` | Logique de l'interface d'administration : édition de `Config.json`, suivi des flux, lancement de l'exécutable | aucune |
-| `SageConnector.Wpf` | Interface d'administration (`SageConnectorAdmin.exe`) : liaisons, diagnostic, suivi des flux | — |
+| `Forgelien.Admin` | Interface d'administration (`ForgelienAdmin.exe`) : liaisons, diagnostic, suivi des flux | — |
 | `tests/Connector.SmokeTests` | Tests sans dépendance (faux Woo, Shopify, faux Sage) | aucune |
 
 ### Ajouter une boutique (Odoo, ShippingBo...)
@@ -74,16 +74,16 @@ Même principe avec `IReferentialFactory` (`Referential.Type`) : fournir les por
 
 1. Déposer `Objets100cLib.dll` (assembly d'interopérabilité des Objets métiers, installée avec Sage) dans `libs\sage\`, ou compiler avec `-p:SageObjetsMetiersDir="C:\chemin\"`.
 2. Aligner la bitness : `PlatformTarget` est à `x86` dans `Sage.ObjetsMetiers`, `Sage.Referential` et `Connector.Host`. Mettre `x64` si vos Objets métiers sont en 64 bits.
-3. Copier `Config.example.json` en `Config.json`, à côté de `SageConnector.exe`. Les secrets se donnent par variable d'environnement : `"env:NOM_VARIABLE"`. Une société = un couple `Referential` + `Shop` ; plusieurs sociétés (ou plusieurs boutiques sur le même Sage) se déclarent côte à côte, avec un `DocumentRefPrefix` différent par boutique.
+3. Copier `Config.example.json` en `Config.json`, à côté de `Forgelien.exe`. Les secrets se donnent par variable d'environnement : `"env:NOM_VARIABLE"`. Une société = un couple `Referential` + `Shop` ; plusieurs sociétés (ou plusieurs boutiques sur le même Sage) se déclarent côte à côte, avec un `DocumentRefPrefix` différent par boutique.
 4. Côté boutique, voir ci-dessous.
 5. Dans Sage : créer le client web (mode `Unique`) et l'article de port (`ShippingArticleRef`). Cocher « publié sur le site marchand » sur les articles à publier si `PublieOnly` est actif.
 6. **Toujours commencer par une simulation** :
 
 ```
-SageConnector --dry-run                     # lit Sage et la boutique, n'écrit nulle part
-SageConnector --flow articles               # un seul flux
-SageConnector --company MA_SOCIETE --flow commandes
-SageConnector --force --flow articles       # republie tout, même inchangé
+Forgelien --dry-run                     # lit Sage et la boutique, n'écrit nulle part
+Forgelien --flow articles               # un seul flux
+Forgelien --company MA_SOCIETE --flow commandes
+Forgelien --force --flow articles       # republie tout, même inchangé
 ```
 
 Codes de sortie : `0` tout va bien, `1` au moins une erreur dans un flux, `2` configuration ou arguments invalides, `3` licence absente, invalide ou échue (aucun flux exécuté). Planification : tâche planifiée Windows toutes les 5 à 15 minutes. Un verrou par société empêche deux exécutions simultanées.
@@ -108,10 +108,10 @@ Créer une clé d'API REST (lecture/écriture) ; le site doit être en HTTPS. Le
 
 ## Interface d'administration
 
-`SageConnectorAdmin.exe` (projet `SageConnector.Wpf`, Windows) se place dans le même dossier que `SageConnector.exe` et `Config.json` (chemins réglables dans `BackOffice.json`). Trois écrans, pour la société choisie en haut :
+`ForgelienAdmin.exe` (projet `Forgelien.Admin`, Windows) se place dans le même dossier que `Forgelien.exe` et `Config.json` (chemins réglables dans `BackOffice.json`). Trois écrans, pour la société choisie en haut :
 
 - **Liaisons Sage / boutique** : réglages de connexion Sage (chaîne SQL, chemins `.mae`/`.gcm`, utilisateur API_WEB), de la boutique, des commandes (client web, article de port, B2B, idempotence, réessai...) et correspondance des moyens de paiement boutique → modes de règlement Sage. « Enregistrer » valide la configuration complète avec les mêmes règles que l'exécutable, refuse tout ce qui est invalide (le fichier n'est pas touché) et garde l'ancien fichier en `.bak`. Les secrets sont masqués ; sur les environnements de test ils sont stockés en clair dans `Config.json` (ou `env:NOM`). Les commentaires du fichier ne sont pas conservés à l'enregistrement.
-- **Diagnostic** : lance `SageConnector.exe --diagnostic` (lecture SQL de Sage, ouverture de la connexion Objets métiers sans rien écrire, API de la boutique, correspondances de paiement, file de réessai) et affiche pour chaque contrôle ce qui marche ou ce qu'il faut corriger. Le même contrôle existe en ligne de commande : `SageConnector.exe --diagnostic --company NOM`.
+- **Diagnostic** : lance `Forgelien.exe --diagnostic` (lecture SQL de Sage, ouverture de la connexion Objets métiers sans rien écrire, API de la boutique, correspondances de paiement, file de réessai) et affiche pour chaque contrôle ce qui marche ou ce qu'il faut corriger. Le même contrôle existe en ligne de commande : `Forgelien.exe --diagnostic --company NOM`.
 - **Suivi des flux** : dernière activité et erreurs sur 24 h par flux, commandes à corriger (raison, nombre d'essais, prochain essai, « action requise »), journal filtrable, et boutons « Simuler un passage » / « Lancer maintenant » (ils lancent l'exécutable : même verrou par société que la tâche planifiée, donc jamais deux passages simultanés).
 
 ## Particuliers / professionnels, règlements et factures
@@ -120,7 +120,7 @@ Créer une clé d'API REST (lecture/écriture) ; le site doit être en HTTPS. Le
 
 **Commandes (`Orders.B2B`).** Une commande B2B est rattachée au client Sage ayant ce SIRET ; **jamais créé**, la commande est rejetée (motif au journal) si le SIRET est introuvable ou porté par plusieurs clients. `DocumentType` peut différer pour le B2B (ex. `Facture`). `ImportUnpaid` : une commande B2B non payée (virement, paiement à échéance) est importée **sans règlement** ; il faut déclarer son statut côté boutique (`UnpaidImportStatuses` Woo, `UnpaidImportQuery` Shopify). Une commande de particulier non payée n'est **jamais** importée.
 
-**Modes de règlement (`Orders.Payments`).** Le moyen de paiement de la boutique (Woo `payment_method`, passerelle Shopify) est converti en mode de règlement Sage par `Mappings` (`Shop` = identifiant technique ou libellé, `SageMode` = libellé Sage), à défaut `DefaultSageMode`, sinon la commande est rejetée : jamais de mode deviné. Un règlement du montant payé est enregistré avec le document (`RecordPayment`). Si le règlement échoue, le document reste créé et la commande est marquée avec un avertissement. **`SageConnector --payments`** liste les modes Sage, les moyens de la boutique et ce qui n'est pas relié.
+**Modes de règlement (`Orders.Payments`).** Le moyen de paiement de la boutique (Woo `payment_method`, passerelle Shopify) est converti en mode de règlement Sage par `Mappings` (`Shop` = identifiant technique ou libellé, `SageMode` = libellé Sage), à défaut `DefaultSageMode`, sinon la commande est rejetée : jamais de mode deviné. Un règlement du montant payé est enregistré avec le document (`RecordPayment`). Si le règlement échoue, le document reste créé et la commande est marquée avec un avertissement. **`Forgelien --payments`** liste les modes Sage, les moyens de la boutique et ce qui n'est pas relié.
 
 **Suivi des règlements B2B (flux `reglements`).** Pour les commandes B2B importées non payées : quand toutes les factures Sage de la commande sont soldées, la commande est marquée payée dans la boutique (Woo `PaidStatus`, Shopify `orderMarkAsPaid`).
 
@@ -136,7 +136,7 @@ Le connecteur ne s'exécute qu'avec un fichier `License.lic` (à côté de `Conf
 
 **Ce que contient une licence** : un contrat (`LicenseId`), le client, les sociétés couvertes (noms de `Config.json`, `*` = toutes), les types de boutique couverts (`woocommerce`, `shopify`, `*`), la fin de la période payée, et des jours de tolérance. Elle est signée avec une clé privée que **vous seul** détenez ; le connecteur ne contient que la clé publique : modifier le fichier (date, société) invalide la signature.
 
-**États** : *valide* (période payée) ; *tolérance* (période échue, le connecteur continue et avertit en console et dans le journal de chaque société) ; *échue* ou *invalide* (aucun flux, code de sortie 3). Une société ou une boutique non couverte est ignorée (code 3) sans bloquer les autres. `SageConnector --license-info` affiche l'état.
+**États** : *valide* (période payée) ; *tolérance* (période échue, le connecteur continue et avertit en console et dans le journal de chaque société) ; *échue* ou *invalide* (aucun flux, code de sortie 3). Une société ou une boutique non couverte est ignorée (code 3) sans bloquer les autres. `Forgelien --license-info` affiche l'état.
 
 **Contrôle mensuel du paiement** : à moins de `License.RenewWindowDays` (10) jours de l'échéance, et après, le connecteur appelle `License.RenewUrl` (POST `{licenseId, customer, validUntil}`). Le serveur répond `200` + nouveau fichier de licence si le client est à jour, `402`/`403` s'il ne l'est pas (le corps est le motif), toute autre réponse = injoignable. En cas de refus ou de réseau coupé, la licence actuelle continue jusqu'à la fin de sa tolérance. La décision « payé ou non » appartient au serveur, qui ne fait que signer. Sans `RenewUrl`, le renouvellement se fait en déposant un nouveau fichier `.lic`.
 
@@ -188,7 +188,7 @@ Selon la boutique, la création d'un client par l'API peut envoyer un e-mail d'i
 | Contrôle de licence de bout en bout (outil d'émission + hôte avec clé publique intégrée : sans licence, falsifiée, échue, en tolérance) | Exécuté sur une compilation de test |
 | Sage.Sql, Sage.Referential, Store.Sqlite, Host, ObjetsMetiers | Compilés **uniquement contre des stubs** de Dapper, SqlClient, Sqlite et Objets100cLib : cohérence interne vérifiée, pas l'exactitude des API réelles |
 | `Connector.BackOffice` (édition et validation de configuration, arguments et lecture de sortie de l'exécutable), modèles de vue WPF | Logique exécutée dans les 215 vérifications ; modèles de vue compilés contre des stubs WPF |
-| XAML et `App.xaml.cs` de `SageConnector.Wpf` | **Non compilés** (pas de Windows ici) : XAML contrôlé seulement comme XML bien formé. Attendez-vous à corriger de petites erreurs au premier build |
+| XAML et `App.xaml.cs` de `Forgelien.Admin` | **Non compilés** (pas de Windows ici) : XAML contrôlé seulement comme XML bien formé. Attendez-vous à corriger de petites erreurs au premier build |
 | Test sur la vraie base SQLite (`SqliteRetryTests`, 5 vérifications : file de réessai conservée après réouverture, journal filtré) | Écrit mais **non exécuté** ici (le paquet Microsoft.Data.Sqlite n'est pas installable hors ligne) ; requêtes SQL seulement vérifiées avec le sqlite3 de Python |
 | Requêtes SQL Sage, Objets métiers, vrai WooCommerce, vrai Shopify | **Jamais exécutés** |
 

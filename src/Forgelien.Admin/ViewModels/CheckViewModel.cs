@@ -5,7 +5,7 @@ using System.Windows.Media;
 using Connector.BackOffice;
 using Microsoft.Win32;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 public sealed class FlowBlock(FlowCheck flow)
 {

@@ -1,5 +1,5 @@
 {
   "ConfigPath": "Config.json",
-  "HostPath": "SageConnector.exe",
+  "HostPath": "Forgelien.exe",
   "RefreshSeconds": 10
 }

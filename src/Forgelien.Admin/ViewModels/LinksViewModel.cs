@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using Connector.BackOffice;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 /// <summary>Un réglage modifiable. Les secrets s'affichent masqués tant que « Afficher les secrets » n'est pas coché.</summary>
 public sealed class EditableSetting(SettingItem item, LinksViewModel owner) : ObservableObject

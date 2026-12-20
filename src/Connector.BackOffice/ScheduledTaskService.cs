@@ -20,13 +20,13 @@ public sealed record ScheduledTaskState(bool Exists, string State, string User, 
 }
 
 /// <summary>
-/// Pilotage de la tâche planifiée « SageConnector » créée par l'installeur : lecture de l'état, activation, désactivation,
+/// Pilotage de la tâche planifiée « Forgelien » créée par l'installeur : lecture de l'état, activation, désactivation,
 /// lancement immédiat. Passe par PowerShell (module ScheduledTasks) ; si Windows refuse faute de droits, l'opération est
 /// relancée avec une demande d'élévation (fenêtre de contrôle de compte d'utilisateur).
 /// </summary>
 public sealed class ScheduledTaskService
 {
-    public const string TaskName = "SageConnector";
+    public const string TaskName = "Forgelien";
 
     public async Task<ScheduledTaskState> GetStateAsync(CancellationToken ct)
     {

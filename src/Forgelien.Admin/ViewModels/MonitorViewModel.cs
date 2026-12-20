@@ -5,7 +5,7 @@ using System.Windows.Threading;
 using Connector.BackOffice;
 using Connector.Core;
 
-namespace SageConnector.Wpf.ViewModels;
+namespace Forgelien.Admin.ViewModels;
 
 public sealed record FlowRow(string Flow, string LastActivity, int Errors, int Warnings);
 

@@ -6,7 +6,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sage.Models", "src\Sage.Mod
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sage.Sql", "src\Sage.Sql\Sage.Sql.csproj", "{A1B2C3D4-0001-4000-8000-000000000002}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SageConnector.Wpf", "src\SageConnector.Wpf\SageConnector.Wpf.csproj", "{A1B2C3D4-0001-4000-8000-000000000003}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forgelien.Admin", "src\Forgelien.Admin\Forgelien.Admin.csproj", "{A1B2C3D4-0001-4000-8000-000000000003}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{37CB52E2-8E9E-469F-942D-263DFBE33268}"
 EndProject
